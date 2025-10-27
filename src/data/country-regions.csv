@@ -1,0 +1,249 @@
+Sub-region Code;Region Name;Country or Area;ISO-alpha3 Code
+15;Africa;Algeria;DZA
+15;Africa;Egypt;EGY
+15;Africa;Libya;LBY
+15;Africa;Morocco;MAR
+15;Africa;Sudan;SDN
+15;Africa;Tunisia;TUN
+15;Africa;Western Sahara;ESH
+202;Africa;British Indian Ocean Territory;IOT
+202;Africa;Burundi;BDI
+202;Africa;Comoros;COM
+202;Africa;Djibouti;DJI
+202;Africa;Eritrea;ERI
+202;Africa;Ethiopia;ETH
+202;Africa;French Southern Territories;ATF
+202;Africa;Kenya;KEN
+202;Africa;Madagascar;MDG
+202;Africa;Malawi;MWI
+202;Africa;Mauritius;MUS
+202;Africa;Mayotte;MYT
+202;Africa;Mozambique;MOZ
+202;Africa;Réunion;REU
+202;Africa;Rwanda;RWA
+202;Africa;Seychelles;SYC
+202;Africa;Somalia;SOM
+202;Africa;South Sudan;SSD
+202;Africa;Uganda;UGA
+202;Africa;United Republic of Tanzania;TZA
+202;Africa;Zambia;ZMB
+202;Africa;Zimbabwe;ZWE
+202;Africa;Angola;AGO
+202;Africa;Cameroon;CMR
+202;Africa;Central African Republic;CAF
+202;Africa;Chad;TCD
+202;Africa;Congo;COG
+202;Africa;Democratic Republic of the Congo;COD
+202;Africa;Equatorial Guinea;GNQ
+202;Africa;Gabon;GAB
+202;Africa;Sao Tome and Principe;STP
+202;Africa;Botswana;BWA
+202;Africa;Eswatini;SWZ
+202;Africa;Lesotho;LSO
+202;Africa;Namibia;NAM
+202;Africa;South Africa;ZAF
+202;Africa;Benin;BEN
+202;Africa;Burkina Faso;BFA
+202;Africa;Cabo Verde;CPV
+202;Africa;Côte d’Ivoire;CIV
+202;Africa;Gambia;GMB
+202;Africa;Ghana;GHA
+202;Africa;Guinea;GIN
+202;Africa;Guinea-Bissau;GNB
+202;Africa;Liberia;LBR
+202;Africa;Mali;MLI
+202;Africa;Mauritania;MRT
+202;Africa;Niger;NER
+202;Africa;Nigeria;NGA
+202;Africa;Saint Helena;SHN
+202;Africa;Senegal;SEN
+202;Africa;Sierra Leone;SLE
+202;Africa;Togo;TGO
+419;Latin America and the Caribbean;Anguilla;AIA
+419;Latin America and the Caribbean;Antigua and Barbuda;ATG
+419;Latin America and the Caribbean;Aruba;ABW
+419;Latin America and the Caribbean;Bahamas;BHS
+419;Latin America and the Caribbean;Barbados;BRB
+419;Latin America and the Caribbean;Bonaire,  Sint Eustatius and Saba;BES
+419;Latin America and the Caribbean;British Virgin Islands;VGB
+419;Latin America and the Caribbean;Cayman Islands;CYM
+419;Latin America and the Caribbean;Cuba;CUB
+419;Latin America and the Caribbean;Curaçao;CUW
+419;Latin America and the Caribbean;Dominica;DMA
+419;Latin America and the Caribbean;Dominican Republic;DOM
+419;Latin America and the Caribbean;Grenada;GRD
+419;Latin America and the Caribbean;Guadeloupe;GLP
+419;Latin America and the Caribbean;Haiti;HTI
+419;Latin America and the Caribbean;Jamaica;JAM
+419;Latin America and the Caribbean;Martinique;MTQ
+419;Latin America and the Caribbean;Montserrat;MSR
+419;Latin America and the Caribbean;Puerto Rico;PRI
+419;Latin America and the Caribbean;Saint Barthélemy;BLM
+419;Latin America and the Caribbean;Saint Kitts and Nevis;KNA
+419;Latin America and the Caribbean;Saint Lucia;LCA
+419;Latin America and the Caribbean;Saint Martin (French Part);MAF
+419;Latin America and the Caribbean;Saint Vincent and the Grenadines;VCT
+419;Latin America and the Caribbean;Sint Maarten (Dutch part);SXM
+419;Latin America and the Caribbean;Trinidad and Tobago;TTO
+419;Latin America and the Caribbean;Turks and Caicos Islands;TCA
+419;Latin America and the Caribbean;United States Virgin Islands;VIR
+419;Latin America and the Caribbean;Belize;BLZ
+419;Latin America and the Caribbean;Costa Rica;CRI
+419;Latin America and the Caribbean;El Salvador;SLV
+419;Latin America and the Caribbean;Guatemala;GTM
+419;Latin America and the Caribbean;Honduras;HND
+419;Latin America and the Caribbean;Mexico;MEX
+419;Latin America and the Caribbean;Nicaragua;NIC
+419;Latin America and the Caribbean;Panama;PAN
+419;Latin America and the Caribbean;Argentina;ARG
+419;Latin America and the Caribbean;Bolivia (Plurinational State of);BOL
+419;Latin America and the Caribbean;Bouvet Island;BVT
+419;Latin America and the Caribbean;Brazil;BRA
+419;Latin America and the Caribbean;Chile;CHL
+419;Latin America and the Caribbean;Colombia;COL
+419;Latin America and the Caribbean;Ecuador;ECU
+419;Latin America and the Caribbean;Falkland Islands (Malvinas);FLK
+419;Latin America and the Caribbean;French Guiana;GUF
+419;Latin America and the Caribbean;Guyana;GUY
+419;Latin America and the Caribbean;Paraguay;PRY
+419;Latin America and the Caribbean;Peru;PER
+419;Latin America and the Caribbean;South Georgia and the South Sandwich Islands;SGS
+419;Latin America and the Caribbean;Suriname;SUR
+419;Latin America and the Caribbean;Uruguay;URY
+419;Latin America and the Caribbean;Venezuela (Bolivarian Republic of);VEN
+21;Northern America;Bermuda;BMU
+21;Northern America;Canada;CAN
+21;Northern America;Greenland;GRL
+21;Northern America;Saint Pierre and Miquelon;SPM
+21;Northern America;United States of America;USA
+143;Asia;Kazakhstan;KAZ
+143;Asia;Kyrgyzstan;KGZ
+143;Asia;Tajikistan;TJK
+143;Asia;Turkmenistan;TKM
+143;Asia;Uzbekistan;UZB
+30;Asia;China;CHN
+30;Asia;China,  Hong Kong Special Administrative Region;HKG
+30;Asia;China,  Macao Special Administrative Region;MAC
+30;Asia;Democratic People's Republic of Korea;PRK
+30;Asia;Japan;JPN
+30;Asia;Mongolia;MNG
+30;Asia;Republic of Korea;KOR
+35;Asia;Brunei Darussalam;BRN
+35;Asia;Cambodia;KHM
+35;Asia;Indonesia;IDN
+35;Asia;Lao People's Democratic Republic;LAO
+35;Asia;Malaysia;MYS
+35;Asia;Myanmar;MMR
+35;Asia;Philippines;PHL
+35;Asia;Singapore;SGP
+35;Asia;Thailand;THA
+35;Asia;Timor-Leste;TLS
+35;Asia;Viet Nam;VNM
+34;Asia;Afghanistan;AFG
+34;Asia;Bangladesh;BGD
+34;Asia;Bhutan;BTN
+34;Asia;India;IND
+34;Asia;Iran (Islamic Republic of);IRN
+34;Asia;Maldives;MDV
+34;Asia;Nepal;NPL
+34;Asia;Pakistan;PAK
+34;Asia;Sri Lanka;LKA
+145;Asia;Armenia;ARM
+145;Asia;Azerbaijan;AZE
+145;Asia;Bahrain;BHR
+145;Asia;Cyprus;CYP
+145;Asia;Georgia;GEO
+145;Asia;Iraq;IRQ
+145;Asia;Israel;ISR
+145;Asia;Jordan;JOR
+145;Asia;Kuwait;KWT
+145;Asia;Lebanon;LBN
+145;Asia;Oman;OMN
+145;Asia;Qatar;QAT
+145;Asia;Saudi Arabia;SAU
+145;Asia;State of Palestine;PSE
+145;Asia;Syrian Arab Republic;SYR
+145;Asia;Turkey;TUR
+145;Asia;United Arab Emirates;ARE
+145;Asia;Yemen;YEM
+151;Europe;Belarus;BLR
+151;Europe;Bulgaria;BGR
+151;Europe;Czechia;CZE
+151;Europe;Hungary;HUN
+151;Europe;Poland;POL
+151;Europe;Republic of Moldova;MDA
+151;Europe;Romania;ROU
+151;Europe;Russian Federation;RUS
+151;Europe;Slovakia;SVK
+151;Europe;Ukraine;UKR
+154;Europe;Åland Islands;ALA
+154;Europe;Guernsey;GGY
+154;Europe;Jersey;JEY
+154;Europe;Sark;
+154;Europe;Denmark;DNK
+154;Europe;Estonia;EST
+154;Europe;Faroe Islands;FRO
+154;Europe;Finland;FIN
+154;Europe;Iceland;ISL
+154;Europe;Ireland;IRL
+154;Europe;Isle of Man;IMN
+154;Europe;Latvia;LVA
+154;Europe;Lithuania;LTU
+154;Europe;Norway;NOR
+154;Europe;Svalbard and Jan Mayen Islands;SJM
+154;Europe;Sweden;SWE
+154;Europe;United Kingdom of Great Britain and Northern Ireland;GBR
+39;Europe;Albania;ALB
+39;Europe;Andorra;AND
+39;Europe;Bosnia and Herzegovina;BIH
+39;Europe;Croatia;HRV
+39;Europe;Gibraltar;GIB
+39;Europe;Greece;GRC
+39;Europe;Holy See;VAT
+39;Europe;Italy;ITA
+39;Europe;Malta;MLT
+39;Europe;Montenegro;MNE
+39;Europe;North Macedonia;MKD
+39;Europe;Portugal;PRT
+39;Europe;San Marino;SMR
+39;Europe;Serbia;SRB
+39;Europe;Slovenia;SVN
+39;Europe;Spain;ESP
+155;Europe;Austria;AUT
+155;Europe;Belgium;BEL
+155;Europe;France;FRA
+155;Europe;Germany;DEU
+155;Europe;Liechtenstein;LIE
+155;Europe;Luxembourg;LUX
+155;Europe;Monaco;MCO
+155;Europe;Netherlands;NLD
+155;Europe;Switzerland;CHE
+53;Oceania;Australia;AUS
+53;Oceania;Christmas Island;CXR
+53;Oceania;Cocos (Keeling) Islands;CCK
+53;Oceania;Heard Island and McDonald Islands;HMD
+53;Oceania;New Zealand;NZL
+53;Oceania;Norfolk Island;NFK
+54;Oceania;Fiji;FJI
+54;Oceania;New Caledonia;NCL
+54;Oceania;Papua New Guinea;PNG
+54;Oceania;Solomon Islands;SLB
+54;Oceania;Vanuatu;VUT
+57;Oceania;Guam;GUM
+57;Oceania;Kiribati;KIR
+57;Oceania;Marshall Islands;MHL
+57;Oceania;Micronesia (Federated States of);FSM
+57;Oceania;Nauru;NRU
+57;Oceania;Northern Mariana Islands;MNP
+57;Oceania;Palau;PLW
+57;Oceania;United States Minor Outlying Islands;UMI
+61;Oceania;American Samoa;ASM
+61;Oceania;Cook Islands;COK
+61;Oceania;French Polynesia;PYF
+61;Oceania;Niue;NIU
+61;Oceania;Pitcairn;PCN
+61;Oceania;Samoa;WSM
+61;Oceania;Tokelau;TKL
+61;Oceania;Tonga;TON
+61;Oceania;Tuvalu;TUV
+61;Oceania;Wallis and Futuna Islands;WLF
