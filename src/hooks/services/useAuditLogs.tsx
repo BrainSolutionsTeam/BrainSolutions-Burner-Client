@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "../use-toast";
 
 export interface AuditLog {
   id?: string;
@@ -8,47 +9,74 @@ export interface AuditLog {
   [key: string]: any;
 }
 
-// GET all audit logs
-export const useAuditLogs = () => {
-  return useQuery<AuditLog[]>({
-    queryKey: ["audit-logs"],
-    queryFn: async () => {
-      const res = await fetch("/api/audit-log");
-      return res.json();
-    },
-  });
+const AuditLogsService = {
+  useAuditLogs() {
+    return useQuery<AuditLog[]>({
+      queryKey: ["audit-logs"],
+      queryFn: async () => {
+        const res = await fetch("/api/audit-log");
+        return res.json();
+      },
+    });
+  },
+
+  useCreateAuditLog() {
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: async (data: AuditLog) => {
+        const res = await fetch("/api/audit-log", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        return res.json();
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["audit-logs"] });
+        toast({
+          title: "Success",
+          description: "The audit log has been created successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error creating audit log",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+    });
+  },
+
+  useCreateMultipleAuditLogs() {
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: async (logs: AuditLog[]) => {
+        const res = await fetch("/api/audit-log/bulk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(logs),
+        });
+        return res.json();
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["audit-logs"] });
+        toast({
+          title: "Success",
+          description: "Audit logs have been created successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error creating audit logs",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+    });
+  },
 };
 
-// CREATE one audit log
-export const useCreateAuditLog = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (data: AuditLog) => {
-      const res = await fetch("/api/audit-log", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      return res.json();
-    },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["audit-logs"] }),
-  });
-};
-
-// CREATE multiple audit logs
-export const useCreateMultipleAuditLogs = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (logs: AuditLog[]) => {
-      const res = await fetch("/api/audit-log/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(logs),
-      });
-      return res.json();
-    },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["audit-logs"] }),
-  });
-};
+export default AuditLogsService;

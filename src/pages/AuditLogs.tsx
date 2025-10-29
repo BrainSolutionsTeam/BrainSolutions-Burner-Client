@@ -6,8 +6,21 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Search, Calendar } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -29,7 +42,7 @@ const AuditLogs = () => {
   const { role, loading: roleLoading } = useUserRole();
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -60,7 +73,7 @@ const AuditLogs = () => {
   const fetchLogs = async () => {
     try {
       setLoading(true);
-      let query = supabase
+      const query = supabase
         .from("audit_log")
         .select("*")
         .order("created_at", { ascending: false });
@@ -86,19 +99,29 @@ const AuditLogs = () => {
       log.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
       log.target_table?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       log.actor_role?.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     const matchesAction = actionFilter === "all" || log.action === actionFilter;
-    const matchesModule = moduleFilter === "all" || log.target_table === moduleFilter;
-    
+    const matchesModule =
+      moduleFilter === "all" || log.target_table === moduleFilter;
+
     const logDate = new Date(log.created_at);
     const matchesStartDate = !startDate || logDate >= new Date(startDate);
-    const matchesEndDate = !endDate || logDate <= new Date(endDate + "T23:59:59");
-    
-    return matchesSearch && matchesAction && matchesModule && matchesStartDate && matchesEndDate;
+    const matchesEndDate =
+      !endDate || logDate <= new Date(endDate + "T23:59:59");
+
+    return (
+      matchesSearch &&
+      matchesAction &&
+      matchesModule &&
+      matchesStartDate &&
+      matchesEndDate
+    );
   });
 
   const uniqueActions = Array.from(new Set(logs.map((l) => l.action)));
-  const uniqueModules = Array.from(new Set(logs.map((l) => l.target_table).filter(Boolean)));
+  const uniqueModules = Array.from(
+    new Set(logs.map((l) => l.target_table).filter(Boolean))
+  );
 
   if (roleLoading || loading) {
     return (
@@ -197,7 +220,10 @@ const AuditLogs = () => {
             <TableBody>
               {filteredLogs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={6}
+                    className="text-center text-muted-foreground"
+                  >
                     No audit logs found
                   </TableCell>
                 </TableRow>
@@ -215,7 +241,9 @@ const AuditLogs = () => {
                     <TableCell>{log.target_table || "-"}</TableCell>
                     <TableCell>{log.actor_role || "-"}</TableCell>
                     <TableCell className="font-mono text-xs">
-                      {log.target_id ? log.target_id.substring(0, 8) + "..." : "-"}
+                      {log.target_id
+                        ? log.target_id.substring(0, 8) + "..."
+                        : "-"}
                     </TableCell>
                     <TableCell>
                       {log.diff_json ? (

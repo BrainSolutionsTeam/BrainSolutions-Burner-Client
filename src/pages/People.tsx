@@ -5,13 +5,42 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Filter, Users, MapPin, Mail, Globe, Plus, ArrowLeft, LayoutGrid, List, Trash2, Upload, Phone, AtSign, Facebook, MessageCircle } from "lucide-react";
+import {
+  Search,
+  Filter,
+  Users,
+  MapPin,
+  Mail,
+  Globe,
+  Plus,
+  ArrowLeft,
+  LayoutGrid,
+  List,
+  Trash2,
+  Upload,
+  Phone,
+  AtSign,
+  Facebook,
+  MessageCircle,
+} from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MultiSelect } from "@/components/ui/multi-select";
 import facebookIcon from "@/assets/facebook-icon.png";
@@ -105,9 +134,13 @@ const People = () => {
   const [communityRoles, setCommunityRoles] = useState<string[]>([]);
   const [camps, setCamps] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
-  const [events, setEvents] = useState<{ id: string; name: string; year: number }[]>([]);
+  const [events, setEvents] = useState<
+    { id: string; name: string; year: number }[]
+  >([]);
   const [eventRoles, setEventRoles] = useState<string[]>([]);
-  const [participationStatuses, setParticipationStatuses] = useState<string[]>([]);
+  const [participationStatuses, setParticipationStatuses] = useState<string[]>(
+    []
+  );
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -141,7 +174,7 @@ const People = () => {
         .select("name")
         .eq("active", true)
         .order("name");
-      if (countriesData) setCountries(countriesData.map(c => c.name));
+      if (countriesData) setCountries(countriesData.map((c) => c.name));
 
       // Fetch lookup values
       const { data: lookupsData } = await supabase
@@ -150,12 +183,30 @@ const People = () => {
         .eq("active", true);
 
       if (lookupsData) {
-        setGenders(lookupsData.filter((l) => l.type === "gender").map((l) => l.value));
-        setSkills(lookupsData.filter((l) => l.type === "skill").map((l) => l.value));
-        setInterests(lookupsData.filter((l) => l.type === "interest").map((l) => l.value));
-        setCommunityRoles(lookupsData.filter((l) => l.type === "community_role").map((l) => l.value));
-        setEventRoles(lookupsData.filter((l) => l.type === "participation_role").map((l) => l.value));
-        setParticipationStatuses(lookupsData.filter((l) => l.type === "participation_status").map((l) => l.value));
+        setGenders(
+          lookupsData.filter((l) => l.type === "gender").map((l) => l.value)
+        );
+        setSkills(
+          lookupsData.filter((l) => l.type === "skill").map((l) => l.value)
+        );
+        setInterests(
+          lookupsData.filter((l) => l.type === "interest").map((l) => l.value)
+        );
+        setCommunityRoles(
+          lookupsData
+            .filter((l) => l.type === "community_role")
+            .map((l) => l.value)
+        );
+        setEventRoles(
+          lookupsData
+            .filter((l) => l.type === "participation_role")
+            .map((l) => l.value)
+        );
+        setParticipationStatuses(
+          lookupsData
+            .filter((l) => l.type === "participation_status")
+            .map((l) => l.value)
+        );
       }
 
       // Fetch events
@@ -170,19 +221,21 @@ const People = () => {
       const { data: peopleData } = await supabase
         .from("people")
         .select("nationality, languages, camps");
-      
+
       if (peopleData) {
-        const uniqueNationalities = [...new Set(peopleData.map(p => p.nationality).filter(Boolean))].sort();
+        const uniqueNationalities = [
+          ...new Set(peopleData.map((p) => p.nationality).filter(Boolean)),
+        ].sort();
         setNationalities(uniqueNationalities);
-        
+
         const allLanguages = new Set<string>();
-        peopleData.forEach(p => {
+        peopleData.forEach((p) => {
           p.languages?.forEach((lang: string) => allLanguages.add(lang));
         });
         setLanguages([...allLanguages].sort());
 
         const allCamps = new Set<string>();
-        peopleData.forEach(p => {
+        peopleData.forEach((p) => {
           p.camps?.forEach((camp: string) => allCamps.add(camp));
         });
         setCamps([...allCamps].sort());
@@ -195,14 +248,16 @@ const People = () => {
   const fetchPeople = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch people with participations
       const { data: peopleData, error: peopleError } = await supabase
         .from("people")
-        .select(`
+        .select(
+          `
           *,
           regions:region_id (name)
-        `)
+        `
+        )
         .order("display_name", { ascending: true });
 
       if (peopleError) throw peopleError;
@@ -214,18 +269,23 @@ const People = () => {
 
       // Combine data
       if (peopleData) {
-        const peopleWithParticipations = peopleData.map(person => ({
+        const peopleWithParticipations = peopleData.map((person) => ({
           ...person,
-          participations: participationsData?.filter(p => p.person_id === person.id) || []
+          participations:
+            participationsData?.filter((p) => p.person_id === person.id) || [],
         }));
-        
+
         setPeople(peopleWithParticipations);
-        
+
         // Extract unique languages and camps
-        const uniqueLanguages = [...new Set(peopleData.flatMap((p) => p.languages || []))].sort();
+        const uniqueLanguages = [
+          ...new Set(peopleData.flatMap((p) => p.languages || [])),
+        ].sort();
         setLanguages(uniqueLanguages);
-        
-        const uniqueCamps = [...new Set(peopleData.flatMap((p) => p.camps || []))].sort();
+
+        const uniqueCamps = [
+          ...new Set(peopleData.flatMap((p) => p.camps || [])),
+        ].sort();
         setCamps(uniqueCamps);
       }
     } catch (error: any) {
@@ -262,42 +322,60 @@ const People = () => {
 
     // Gender multiselect filter
     if (filters.genders.length > 0) {
-      filtered = filtered.filter((p) => p.gender && filters.genders.includes(p.gender));
+      filtered = filtered.filter(
+        (p) => p.gender && filters.genders.includes(p.gender)
+      );
     }
 
     // Country multiselect filter
     if (filters.countries.length > 0) {
-      filtered = filtered.filter((p) => p.country && filters.countries.includes(p.country));
+      filtered = filtered.filter(
+        (p) => p.country && filters.countries.includes(p.country)
+      );
     }
 
     // Skills multiselect filter
     if (filters.skills.length > 0) {
-      filtered = filtered.filter((p) => p.skills?.some(skill => filters.skills.includes(skill)));
+      filtered = filtered.filter((p) =>
+        p.skills?.some((skill) => filters.skills.includes(skill))
+      );
     }
 
     // Interests multiselect filter
     if (filters.interests.length > 0) {
-      filtered = filtered.filter((p) => p.interests?.some(interest => filters.interests.includes(interest)));
+      filtered = filtered.filter((p) =>
+        p.interests?.some((interest) => filters.interests.includes(interest))
+      );
     }
 
     // Community roles multiselect filter
     if (filters.community_roles.length > 0) {
-      filtered = filtered.filter((p) => p.roles_in_community?.some(role => filters.community_roles.includes(role)));
+      filtered = filtered.filter((p) =>
+        p.roles_in_community?.some((role) =>
+          filters.community_roles.includes(role)
+        )
+      );
     }
 
     // Camps multiselect filter
     if (filters.camps.length > 0) {
-      filtered = filtered.filter((p) => p.camps?.some(camp => filters.camps.includes(camp)));
+      filtered = filtered.filter((p) =>
+        p.camps?.some((camp) => filters.camps.includes(camp))
+      );
     }
 
     // Nationality filter
     if (filters.nationalities.length > 0) {
-      filtered = filtered.filter((p) => p.nationality && filters.nationalities.includes(p.nationality));
+      filtered = filtered.filter(
+        (p) => p.nationality && filters.nationalities.includes(p.nationality)
+      );
     }
 
     // Languages multiselect filter
     if (filters.languages.length > 0) {
-      filtered = filtered.filter((p) => p.languages?.some(lang => filters.languages.includes(lang)));
+      filtered = filtered.filter((p) =>
+        p.languages?.some((lang) => filters.languages.includes(lang))
+      );
     }
 
     // Newsletter filter
@@ -316,8 +394,8 @@ const People = () => {
 
     // Event roles filter
     if (filters.event_roles.length > 0) {
-      filtered = filtered.filter((p) => 
-        (p as any).participations?.some((part: any) => 
+      filtered = filtered.filter((p) =>
+        (p as any).participations?.some((part: any) =>
           part.role?.some((r: string) => filters.event_roles.includes(r))
         )
       );
@@ -365,7 +443,12 @@ const People = () => {
   };
 
   const getDisplayName = (person: Person) => {
-    return person.display_name || person.burner_name || `${person.first_name || ""} ${person.last_name || ""}`.trim() || "Anonymous Burner";
+    return (
+      person.display_name ||
+      person.burner_name ||
+      `${person.first_name || ""} ${person.last_name || ""}`.trim() ||
+      "Anonymous Burner"
+    );
   };
 
   const handleSelectPerson = (personId: string) => {
@@ -382,16 +465,16 @@ const People = () => {
     if (selectedPeople.size === filteredPeople.length) {
       setSelectedPeople(new Set());
     } else {
-      setSelectedPeople(new Set(filteredPeople.map(p => p.id)));
+      setSelectedPeople(new Set(filteredPeople.map((p) => p.id)));
     }
   };
 
   const handleBulkDelete = async () => {
     if (!isSuperAdmin || selectedPeople.size === 0) return;
-    
+
     const count = selectedPeople.size;
-    const label = count === 1 ? 'person' : 'people';
-    
+    const label = count === 1 ? "person" : "people";
+
     if (!confirm(`Are you sure you want to delete ${count} ${label}?`)) return;
 
     setIsDeleting(true);
@@ -407,7 +490,7 @@ const People = () => {
         title: "Success",
         description: `Deleted ${count} ${label}`,
       });
-      
+
       setSelectedPeople(new Set());
       fetchPeople();
     } catch (error: any) {
@@ -423,23 +506,23 @@ const People = () => {
 
   const handleUploadPicture = async (personId: string, file: File) => {
     try {
-      const fileExt = file.name.split('.').pop();
+      const fileExt = file.name.split(".").pop();
       const filePath = `${user?.id}/${personId}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
-        .from('profile-pictures')
+        .from("profile-pictures")
         .upload(filePath, file, { upsert: true });
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('profile-pictures')
-        .getPublicUrl(filePath);
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("profile-pictures").getPublicUrl(filePath);
 
       const { error: updateError } = await supabase
-        .from('people')
+        .from("people")
         .update({ picture_url: publicUrl })
-        .eq('id', personId);
+        .eq("id", personId);
 
       if (updateError) throw updateError;
 
@@ -447,7 +530,7 @@ const People = () => {
         title: "Success",
         description: "Picture uploaded successfully",
       });
-      
+
       fetchPeople();
     } catch (error: any) {
       toast({
@@ -472,7 +555,10 @@ const People = () => {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--gradient-subtle)" }}>
+    <div
+      className="min-h-screen"
+      style={{ background: "var(--gradient-subtle)" }}
+    >
       <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-4">
@@ -522,11 +608,15 @@ const People = () => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Region</label>
                 <MultiSelect
-                  options={regions.map(r => r.id)}
+                  options={regions.map((r) => r.id)}
                   selected={filters.region_id ? [filters.region_id] : []}
-                  onChange={(selected) => setFilters({ ...filters, region_id: selected[0] || "" })}
+                  onChange={(selected) =>
+                    setFilters({ ...filters, region_id: selected[0] || "" })
+                  }
                   placeholder="All regions"
-                  formatLabel={(id) => regions.find(r => r.id === id)?.name || id}
+                  formatLabel={(id) =>
+                    regions.find((r) => r.id === id)?.name || id
+                  }
                 />
               </div>
 
@@ -535,17 +625,23 @@ const People = () => {
                 <MultiSelect
                   options={countries}
                   selected={filters.countries}
-                  onChange={(selected) => setFilters({ ...filters, countries: selected })}
+                  onChange={(selected) =>
+                    setFilters({ ...filters, countries: selected })
+                  }
                   placeholder="All countries"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Role in Events Attended</label>
+                <label className="text-sm font-medium">
+                  Role in Events Attended
+                </label>
                 <MultiSelect
                   options={eventRoles}
                   selected={filters.event_roles}
-                  onChange={(selected) => setFilters({ ...filters, event_roles: selected })}
+                  onChange={(selected) =>
+                    setFilters({ ...filters, event_roles: selected })
+                  }
                   placeholder="Any role"
                 />
               </div>
@@ -553,12 +649,14 @@ const People = () => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Events Attended</label>
                 <MultiSelect
-                  options={events.map(e => e.id)}
+                  options={events.map((e) => e.id)}
                   selected={filters.events_attended}
-                  onChange={(selected) => setFilters({ ...filters, events_attended: selected })}
+                  onChange={(selected) =>
+                    setFilters({ ...filters, events_attended: selected })
+                  }
                   placeholder="Any event"
                   formatLabel={(id) => {
-                    const event = events.find(e => e.id === id);
+                    const event = events.find((e) => e.id === id);
                     return event ? `${event.name} (${event.year})` : id;
                   }}
                 />
@@ -569,7 +667,8 @@ const People = () => {
               <div className="text-sm text-muted-foreground">
                 <p>
                   Showing {filteredPeople.length} of {people.length} people
-                  {selectedPeople.size > 0 && ` • ${selectedPeople.size} selected`}
+                  {selectedPeople.size > 0 &&
+                    ` • ${selectedPeople.size} selected`}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -600,16 +699,12 @@ const People = () => {
                     <List className="h-4 w-4" />
                   </Button>
                 </div>
-                {(filters.region_id || 
-                  filters.countries.length > 0 || 
-                  filters.event_roles.length > 0 || 
-                  filters.events_attended.length > 0 || 
+                {(filters.region_id ||
+                  filters.countries.length > 0 ||
+                  filters.event_roles.length > 0 ||
+                  filters.events_attended.length > 0 ||
                   searchQuery) && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={resetFilters}
-                  >
+                  <Button variant="ghost" size="sm" onClick={resetFilters}>
                     Clear Filters
                   </Button>
                 )}
@@ -649,12 +744,12 @@ const People = () => {
         ) : viewMode === "card" ? (
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {filteredPeople.map((person) => (
-              <Card 
-                key={person.id} 
+              <Card
+                key={person.id}
                 className="hover:shadow-lg transition-all duration-300 relative m-1"
               >
                 {isSuperAdmin && (
-                  <div 
+                  <div
                     className="absolute top-4 left-4 z-10"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -664,21 +759,29 @@ const People = () => {
                     />
                   </div>
                 )}
-                 <div 
+                <div
                   className="cursor-pointer"
                   onClick={() => navigate(`/people/${person.id}`)}
                 >
                   <CardHeader className={isSuperAdmin ? "pl-12" : ""}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
-                        <CardTitle className="text-lg truncate">{getDisplayName(person)}</CardTitle>
-                        {person.burner_name && person.burner_name !== person.display_name && (
-                          <CardDescription className="truncate">"{person.burner_name}"</CardDescription>
-                        )}
+                        <CardTitle className="text-lg truncate">
+                          {getDisplayName(person)}
+                        </CardTitle>
+                        {person.burner_name &&
+                          person.burner_name !== person.display_name && (
+                            <CardDescription className="truncate">
+                              "{person.burner_name}"
+                            </CardDescription>
+                          )}
                       </div>
                       <div className="relative group flex-shrink-0">
                         <Avatar className="h-16 w-16">
-                          <AvatarImage src={person.picture_url || undefined} alt={getDisplayName(person)} />
+                          <AvatarImage
+                            src={person.picture_url || undefined}
+                            alt={getDisplayName(person)}
+                          />
                           <AvatarFallback className="bg-gradient-to-br from-primary to-accent text-white font-bold text-xl">
                             {getDisplayName(person).charAt(0).toUpperCase()}
                           </AvatarFallback>
@@ -706,35 +809,46 @@ const People = () => {
                         <span className="truncate">{person.address}</span>
                       </div>
                     )}
-                    
+
                     {(person.city || person.country) && (
                       <div className="flex items-center gap-2 text-sm">
                         <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                         <span className="truncate">
-                          {[person.city, person.country].filter(Boolean).join(', ')}
+                          {[person.city, person.country]
+                            .filter(Boolean)
+                            .join(", ")}
                         </span>
                       </div>
                     )}
 
-                    {person.roles_in_community && person.roles_in_community.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {person.roles_in_community.slice(0, 3).map((role) => (
-                          <Badge key={role} variant="secondary" className="text-xs">
-                            {role}
-                          </Badge>
-                        ))}
-                        {person.roles_in_community.length > 3 && (
-                          <Badge variant="secondary" className="text-xs">
-                            +{person.roles_in_community.length - 3}
-                          </Badge>
-                        )}
-                      </div>
-                    )}
+                    {person.roles_in_community &&
+                      person.roles_in_community.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {person.roles_in_community.slice(0, 3).map((role) => (
+                            <Badge
+                              key={role}
+                              variant="secondary"
+                              className="text-xs"
+                            >
+                              {role}
+                            </Badge>
+                          ))}
+                          {person.roles_in_community.length > 3 && (
+                            <Badge variant="secondary" className="text-xs">
+                              +{person.roles_in_community.length - 3}
+                            </Badge>
+                          )}
+                        </div>
+                      )}
 
                     {person.skills && person.skills.length > 0 && (
                       <div className="flex flex-wrap gap-1">
                         {person.skills.slice(0, 3).map((skill) => (
-                          <Badge key={skill} variant="outline" className="text-xs">
+                          <Badge
+                            key={skill}
+                            variant="outline"
+                            className="text-xs"
+                          >
                             {skill}
                           </Badge>
                         ))}
@@ -748,43 +862,112 @@ const People = () => {
 
                     <div className="flex gap-2 pt-2">
                       {person.email && (
-                        <Button variant="ghost" size="icon" asChild onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          asChild
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <a href={`mailto:${person.email}`}>
                             <Mail className="h-4 w-4" />
                           </a>
                         </Button>
                       )}
                       {person.phone && (
-                        <Button variant="ghost" size="icon" asChild onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          asChild
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <a href={`tel:${person.phone}`}>
                             <Phone className="h-4 w-4" />
                           </a>
                         </Button>
                       )}
                       {person.instagram && (
-                        <Button variant="ghost" size="icon" className="p-1" asChild onClick={(e) => e.stopPropagation()}>
-                          <a href={`https://instagram.com/${person.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer">
-                            <img src={instagramIcon} alt="Instagram" className="h-5 w-5 object-contain" />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="p-1"
+                          asChild
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <a
+                            href={`https://instagram.com/${person.instagram.replace(
+                              "@",
+                              ""
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <img
+                              src={instagramIcon}
+                              alt="Instagram"
+                              className="h-5 w-5 object-contain"
+                            />
                           </a>
                         </Button>
                       )}
                       {person.discord_name && (
-                        <Button variant="ghost" size="icon" className="p-1" asChild onClick={(e) => e.stopPropagation()}>
-                          <a href="#" onClick={(e) => { e.preventDefault(); toast({ title: "Discord", description: person.discord_name || "" }); }}>
-                            <img src={discordIcon} alt="Discord" className="h-5 w-5 object-contain" />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="p-1"
+                          asChild
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <a
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              toast({
+                                title: "Discord",
+                                description: person.discord_name || "",
+                              });
+                            }}
+                          >
+                            <img
+                              src={discordIcon}
+                              alt="Discord"
+                              className="h-5 w-5 object-contain"
+                            />
                           </a>
                         </Button>
                       )}
                       {person.facebook_url && (
-                        <Button variant="ghost" size="icon" className="p-1" asChild onClick={(e) => e.stopPropagation()}>
-                          <a href={person.facebook_url} target="_blank" rel="noopener noreferrer">
-                            <img src={facebookIcon} alt="Facebook" className="h-5 w-5 object-contain" />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="p-1"
+                          asChild
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <a
+                            href={person.facebook_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <img
+                              src={facebookIcon}
+                              alt="Facebook"
+                              className="h-5 w-5 object-contain"
+                            />
                           </a>
                         </Button>
                       )}
                       {person.website && (
-                        <Button variant="ghost" size="icon" asChild onClick={(e) => e.stopPropagation()}>
-                          <a href={person.website} target="_blank" rel="noopener noreferrer">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          asChild
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <a
+                            href={person.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
                             <Globe className="h-4 w-4" />
                           </a>
                         </Button>
@@ -807,7 +990,7 @@ const People = () => {
               </div>
             )}
             {filteredPeople.map((person) => (
-              <Card 
+              <Card
                 key={person.id}
                 className="hover:shadow-md transition-shadow"
               >
@@ -845,40 +1028,54 @@ const People = () => {
                       />
                     </label>
                   </div>
-                  <div 
+                  <div
                     className="flex-1 cursor-pointer"
                     onClick={() => navigate(`/people/${person.id}`)}
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="font-semibold">{getDisplayName(person)}</h3>
-                        {person.burner_name && person.burner_name !== person.display_name && (
-                          <p className="text-sm text-muted-foreground">"{person.burner_name}"</p>
-                        )}
+                        <h3 className="font-semibold">
+                          {getDisplayName(person)}
+                        </h3>
+                        {person.burner_name &&
+                          person.burner_name !== person.display_name && (
+                            <p className="text-sm text-muted-foreground">
+                              "{person.burner_name}"
+                            </p>
+                          )}
                       </div>
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         {(person.country || person.city) && (
                           <div className="flex items-center gap-1">
                             <MapPin className="h-4 w-4" />
                             <span>
-                              {person.city && person.country ? `${person.city}, ${person.country}` : person.city || person.country}
+                              {person.city && person.country
+                                ? `${person.city}, ${person.country}`
+                                : person.city || person.country}
                             </span>
                           </div>
                         )}
-                        {person.roles_in_community && person.roles_in_community.length > 0 && (
-                          <div className="flex gap-1">
-                            {person.roles_in_community.slice(0, 2).map((role) => (
-                              <Badge key={role} variant="secondary" className="text-xs">
-                                {role}
-                              </Badge>
-                            ))}
-                            {person.roles_in_community.length > 2 && (
-                              <Badge variant="secondary" className="text-xs">
-                                +{person.roles_in_community.length - 2}
-                              </Badge>
-                            )}
-                          </div>
-                        )}
+                        {person.roles_in_community &&
+                          person.roles_in_community.length > 0 && (
+                            <div className="flex gap-1">
+                              {person.roles_in_community
+                                .slice(0, 2)
+                                .map((role) => (
+                                  <Badge
+                                    key={role}
+                                    variant="secondary"
+                                    className="text-xs"
+                                  >
+                                    {role}
+                                  </Badge>
+                                ))}
+                              {person.roles_in_community.length > 2 && (
+                                <Badge variant="secondary" className="text-xs">
+                                  +{person.roles_in_community.length - 2}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
                       </div>
                     </div>
                   </div>
