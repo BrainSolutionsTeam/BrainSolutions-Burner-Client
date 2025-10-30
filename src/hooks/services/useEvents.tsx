@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "../use-toast";
 
 export interface Event {
   id?: string;
@@ -43,6 +44,7 @@ const EventsService = {
   },
 
   useCreateEvent() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (eventData: Event) => {
@@ -53,11 +55,25 @@ const EventsService = {
         });
         return res.json();
       },
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["events"] }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+        toast({
+          title: "Success",
+          description: "Event has been created successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error creating event",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
     });
   },
 
   useCreateMultipleEvents() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (eventList: Event[]) => {
@@ -68,11 +84,25 @@ const EventsService = {
         });
         return res.json();
       },
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["events"] }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+        toast({
+          title: "Success",
+          description: "Events have been created successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error creating events",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
     });
   },
 
   useUpdateEvent() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async ({
@@ -89,11 +119,25 @@ const EventsService = {
         });
         return res.json();
       },
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["events"] }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+        toast({
+          title: "Success",
+          description: "Event has been updated successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error updating event",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
     });
   },
 
   useDeleteEvent() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (id: string) => {
@@ -102,7 +146,20 @@ const EventsService = {
         });
         return res.json();
       },
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["events"] }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+        toast({
+          title: "Success",
+          description: "Event has been deleted successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error deleting event",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
     });
   },
 };

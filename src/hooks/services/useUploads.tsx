@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useToast } from "../use-toast";
 
 export interface UploadResponse {
   success: boolean;
@@ -9,6 +10,7 @@ export interface UploadResponse {
 
 const UploadService = {
   useUploadProfilePicture() {
+    const { toast } = useToast();
     return useMutation({
       mutationFn: async ({
         file,
@@ -33,6 +35,19 @@ const UploadService = {
         });
 
         return res.json();
+      },
+      onSuccess: () => {
+        toast({
+          title: "Success",
+          description: "Profile picture uploaded successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error uploading profile picture",
+          description: error.message,
+          variant: "destructive",
+        });
       },
     });
   },

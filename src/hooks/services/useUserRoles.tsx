@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "../use-toast";
 
 export interface UserRole {
   id?: string;
@@ -30,6 +31,7 @@ const UserRolesService = {
   },
 
   useCreateUserRole() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (data: UserRole) => {
@@ -40,12 +42,25 @@ const UserRolesService = {
         });
         return res.json();
       },
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ["user-roles"] }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["user-roles"] });
+        toast({
+          title: "Success",
+          description: "User role has been created successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error creating user role",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
     });
   },
 
   useUpdateUserRole() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async ({
@@ -62,12 +77,25 @@ const UserRolesService = {
         });
         return res.json();
       },
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ["user-roles"] }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["user-roles"] });
+        toast({
+          title: "Success",
+          description: "User role has been updated successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error updating user role",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
     });
   },
 
   useDeleteUserRole() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (id: string) => {
@@ -76,8 +104,20 @@ const UserRolesService = {
         });
         return res.json();
       },
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ["user-roles"] }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["user-roles"] });
+        toast({
+          title: "Success",
+          description: "User role has been deleted successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error deleting user role",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
     });
   },
 };

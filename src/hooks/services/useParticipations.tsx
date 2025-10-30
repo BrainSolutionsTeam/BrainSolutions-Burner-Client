@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "../use-toast";
 
 export interface Participation {
   id?: string;
@@ -41,6 +42,7 @@ const ParticipationsService = {
   },
 
   useCreateParticipation() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (data: Participation) => {
@@ -51,12 +53,25 @@ const ParticipationsService = {
         });
         return res.json();
       },
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ["participations"] }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["participations"] });
+        toast({
+          title: "Success",
+          description: "Participation has been created successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error creating participation",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
     });
   },
 
   useUpdateParticipation() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async ({
@@ -73,12 +88,25 @@ const ParticipationsService = {
         });
         return res.json();
       },
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ["participations"] }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["participations"] });
+        toast({
+          title: "Success",
+          description: "Participation has been updated successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error updating participation",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
     });
   },
 
   useDeleteParticipation() {
+    const { toast } = useToast();
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (id: string) => {
@@ -87,7 +115,20 @@ const ParticipationsService = {
         });
         return res.json();
       },
-      onSuccess: () =>
+      onSuccess: () => {
+        toast({
+          title: "Success",
+          description: "Participation has been deleted successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error deleting participation",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+      onSettled: () =>
         queryClient.invalidateQueries({ queryKey: ["participations"] }),
     });
   },
