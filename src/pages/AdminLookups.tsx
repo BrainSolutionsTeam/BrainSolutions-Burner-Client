@@ -98,7 +98,6 @@ const AdminLookups = () => {
     data: lookupsData,
     error: lookupsError,
     isLoading: lookupsLoading,
-    refetch: reloadLookups,
   } = AdminLookupsService.useAdminLookups();
   const createLookups = AdminLookupsService.useCreateAdminLookup();
   const updateLookups = AdminLookupsService.useUpdateAdminLookup();
@@ -132,7 +131,7 @@ const AdminLookups = () => {
       setLookups(lookupsData);
     }
     return;
-  }, [lookupsData, lookupsError, lookupsLoading, toast]);
+  }, [lookupsData, lookupsError, lookupsLoading, toast, navigate, user]);
 
   useEffect(() => {
     // Set loading state
@@ -162,18 +161,13 @@ const AdminLookups = () => {
       {
         onSuccess: () => {
           setEditingId(null);
-          reloadLookups();
         },
       }
     );
   };
 
   const handleDelete = async (id: string) => {
-    deleteLookups.mutateAsync(id, {
-      onSuccess: () => {
-        reloadLookups();
-      },
-    });
+    deleteLookups.mutateAsync(id);
   };
 
   const filteredLookups =
@@ -376,7 +370,6 @@ const AdminLookups = () => {
                               variant="outline"
                               onClick={() => {
                                 setEditingId(null);
-                                reloadLookups();
                               }}
                             >
                               <X className="h-4 w-4" />

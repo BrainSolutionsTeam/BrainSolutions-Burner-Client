@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Button } from "@/components/ui/button";
@@ -13,19 +12,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import {
   Search,
-  Filter,
   Users,
   MapPin,
   Mail,
@@ -37,46 +28,51 @@ import {
   Trash2,
   Upload,
   Phone,
-  AtSign,
-  Facebook,
-  MessageCircle,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MultiSelect } from "@/components/ui/multi-select";
 import facebookIcon from "@/assets/facebook-icon.png";
 import instagramIcon from "@/assets/instagram-icon.png";
 import discordIcon from "@/assets/discord-icon.png";
+import PeopleService from "@/hooks/services/usePeople";
+import RegionsService from "@/hooks/services/useRegions";
+import CountriesService from "@/hooks/services/useCountries";
+import AdminLookupsService from "@/hooks/services/useAdminLookups";
+import EventsService from "@/hooks/services/useEvents";
+import ParticipationsService from "@/hooks/services/useParticipations";
+import UploadProfilePicture from "@/hooks/services/useUploads";
+import { PersonType } from "@/types/people";
 
-interface Person {
-  id: string;
-  display_name: string | null;
-  burner_name: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  email: string | null;
-  phone: string | null;
-  country: string | null;
-  city: string | null;
-  address: string | null;
-  nationality: string | null;
-  gender: string | null;
-  roles_in_community: string[];
-  skills: string[];
-  interests: string[];
-  camps: string[];
-  languages: string[];
-  instagram: string | null;
-  discord_name: string | null;
-  facebook_url: string | null;
-  website: string | null;
-  picture_url: string | null;
-  visibility_level: string;
-  consent_map_visibility: boolean;
-  consent_email_contact: boolean;
-  newsletter_belgian_burners: boolean;
-  region_id: string | null;
-  regions: { name: string } | null;
-}
+// interface Person {
+//   id: string;
+//   display_name: string | null;
+//   burner_name: string | null;
+//   first_name: string | null;
+//   last_name: string | null;
+//   email: string | null;
+//   phone: string | null;
+//   country: string | null;
+//   city: string | null;
+//   address: string | null;
+//   nationality: string | null;
+//   gender: string | null;
+//   roles_in_community: string[];
+//   skills: string[];
+//   interests: string[];
+//   camps: string[];
+//   languages: string[];
+//   instagram: string | null;
+//   discord_name: string | null;
+//   facebook_url: string | null;
+//   website: string | null;
+//   picture_url: string | null;
+//   visibility_level: string;
+//   consent_map_visibility: boolean;
+//   consent_email_contact: boolean;
+//   newsletter_belgian_burners: boolean;
+//   region_id: string | null;
+//   regions: { name: string } | null;
+// }
 
 interface Filters {
   region_id: string;
@@ -101,9 +97,18 @@ const People = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const [people, setPeople] = useState<Person[]>([]);
-  const [filteredPeople, setFilteredPeople] = useState<Person[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Query hooks - always called at top level
+  const peopleQuery = PeopleService.usePeople();
+  const regionsQuery = RegionsService.useRegions();
+  const countriesQuery = CountriesService.useCountries();
+  const adminLookupsQuery = AdminLookupsService.useAdminLookups();
+  const eventsQuery = EventsService.useEvents();
+  const participationsQuery = ParticipationsService.useParticipations();
+  const uploadProfilePicture = UploadProfilePicture.useUploadProfilePicture();
+  const deleteMultiplePeople = PeopleService.useDeleteMultiplePeople();
+
+  // UI state
+  const [filteredPeople, setFilteredPeople] = useState<PersonType[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"card" | "list">("card");
   const [selectedPeople, setSelectedPeople] = useState<Set<string>>(new Set());
@@ -125,22 +130,70 @@ const People = () => {
     email_consent: "",
   });
 
-  const [regions, setRegions] = useState<{ id: string; name: string }[]>([]);
-  const [countries, setCountries] = useState<string[]>([]);
-  const [nationalities, setNationalities] = useState<string[]>([]);
-  const [genders, setGenders] = useState<string[]>([]);
-  const [skills, setSkills] = useState<string[]>([]);
-  const [interests, setInterests] = useState<string[]>([]);
-  const [communityRoles, setCommunityRoles] = useState<string[]>([]);
-  const [camps, setCamps] = useState<string[]>([]);
-  const [languages, setLanguages] = useState<string[]>([]);
-  const [events, setEvents] = useState<
-    { id: string; name: string; year: number }[]
-  >([]);
-  const [eventRoles, setEventRoles] = useState<string[]>([]);
-  const [participationStatuses, setParticipationStatuses] = useState<string[]>(
-    []
-  );
+  // Memoized/derived filter options from queries
+  const people = peopleQuery.data ?? [];
+  const regions = regionsQuery.data ?? [];
+  const countries = countriesQuery.data ?? [];
+  const lookups = adminLookupsQuery.data ?? [];
+  const events = eventsQuery.data ?? [];
+  const participations = participationsQuery.data ?? [];
+  // Nationalities, languages, camps derived from people
+  const nationalities = Array.from(
+    new Set((people ?? []).map((p: any) => p.nationality).filter(Boolean))
+  ).sort();
+  const languages = Array.from(
+    new Set(
+      (people ?? []).flatMap((p: any) =>
+        Array.isArray(p.languages) ? p.languages : []
+      )
+    )
+  ).sort();
+  const camps = Array.from(
+    new Set(
+      (people ?? []).flatMap((p: any) =>
+        Array.isArray(p.camps) ? p.camps : []
+      )
+    )
+  ).sort();
+  // Lookups
+  const genders = lookups
+    .filter((l: any) => l.type === "gender")
+    .map((l: any) => l.value);
+  const skills = lookups
+    .filter((l: any) => l.type === "skill")
+    .map((l: any) => l.value);
+  const interests = lookups
+    .filter((l: any) => l.type === "interest")
+    .map((l: any) => l.value);
+  const communityRoles = lookups
+    .filter((l: any) => l.type === "community_role")
+    .map((l: any) => l.value);
+  const eventRoles = lookups
+    .filter((l: any) => l.type === "participation_role")
+    .map((l: any) => l.value);
+  const participationStatuses = lookups
+    .filter((l: any) => l.type === "participation_status")
+    .map((l: any) => l.value);
+
+  // Loading states
+  const loading =
+    peopleQuery.isLoading ||
+    regionsQuery.isLoading ||
+    countriesQuery.isLoading ||
+    adminLookupsQuery.isLoading ||
+    eventsQuery.isLoading ||
+    participationsQuery.isLoading;
+
+  // Error handling
+  useEffect(() => {
+    if (peopleQuery.error) {
+      toast({
+        title: "Error loading people",
+        description: peopleQuery.error.message,
+        variant: "destructive",
+      });
+    }
+  }, [peopleQuery.error, toast]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -148,160 +201,21 @@ const People = () => {
     }
   }, [user, authLoading, navigate]);
 
-  useEffect(() => {
-    if (user) {
-      fetchFilterOptions();
-      fetchPeople();
-    }
-  }, [user]);
-
+  // Apply filters whenever dependencies change
   useEffect(() => {
     applyFilters();
-  }, [searchQuery, filters, people]);
-
-  const fetchFilterOptions = async () => {
-    try {
-      // Fetch regions
-      const { data: regionsData } = await supabase
-        .from("regions")
-        .select("id, name")
-        .order("name");
-      if (regionsData) setRegions(regionsData);
-
-      // Fetch countries
-      const { data: countriesData } = await supabase
-        .from("countries")
-        .select("name")
-        .eq("active", true)
-        .order("name");
-      if (countriesData) setCountries(countriesData.map((c) => c.name));
-
-      // Fetch lookup values
-      const { data: lookupsData } = await supabase
-        .from("admin_lookups")
-        .select("type, value")
-        .eq("active", true);
-
-      if (lookupsData) {
-        setGenders(
-          lookupsData.filter((l) => l.type === "gender").map((l) => l.value)
-        );
-        setSkills(
-          lookupsData.filter((l) => l.type === "skill").map((l) => l.value)
-        );
-        setInterests(
-          lookupsData.filter((l) => l.type === "interest").map((l) => l.value)
-        );
-        setCommunityRoles(
-          lookupsData
-            .filter((l) => l.type === "community_role")
-            .map((l) => l.value)
-        );
-        setEventRoles(
-          lookupsData
-            .filter((l) => l.type === "participation_role")
-            .map((l) => l.value)
-        );
-        setParticipationStatuses(
-          lookupsData
-            .filter((l) => l.type === "participation_status")
-            .map((l) => l.value)
-        );
-      }
-
-      // Fetch events
-      const { data: eventsData } = await supabase
-        .from("events")
-        .select("id, name, year")
-        .order("year", { ascending: false })
-        .order("name");
-      if (eventsData) setEvents(eventsData);
-
-      // Fetch unique nationalities and languages from people
-      const { data: peopleData } = await supabase
-        .from("people")
-        .select("nationality, languages, camps");
-
-      if (peopleData) {
-        const uniqueNationalities = [
-          ...new Set(peopleData.map((p) => p.nationality).filter(Boolean)),
-        ].sort();
-        setNationalities(uniqueNationalities);
-
-        const allLanguages = new Set<string>();
-        peopleData.forEach((p) => {
-          p.languages?.forEach((lang: string) => allLanguages.add(lang));
-        });
-        setLanguages([...allLanguages].sort());
-
-        const allCamps = new Set<string>();
-        peopleData.forEach((p) => {
-          p.camps?.forEach((camp: string) => allCamps.add(camp));
-        });
-        setCamps([...allCamps].sort());
-      }
-    } catch (error) {
-      console.error("Error fetching filter options:", error);
-    }
-  };
-
-  const fetchPeople = async () => {
-    try {
-      setLoading(true);
-
-      // Fetch people with participations
-      const { data: peopleData, error: peopleError } = await supabase
-        .from("people")
-        .select(
-          `
-          *,
-          regions:region_id (name)
-        `
-        )
-        .order("display_name", { ascending: true });
-
-      if (peopleError) throw peopleError;
-
-      // Fetch all participations
-      const { data: participationsData } = await supabase
-        .from("participations")
-        .select("person_id, event_id, role");
-
-      // Combine data
-      if (peopleData) {
-        const peopleWithParticipations = peopleData.map((person) => ({
-          ...person,
-          participations:
-            participationsData?.filter((p) => p.person_id === person.id) || [],
-        }));
-
-        setPeople(peopleWithParticipations);
-
-        // Extract unique languages and camps
-        const uniqueLanguages = [
-          ...new Set(peopleData.flatMap((p) => p.languages || [])),
-        ].sort();
-        setLanguages(uniqueLanguages);
-
-        const uniqueCamps = [
-          ...new Set(peopleData.flatMap((p) => p.camps || [])),
-        ].sort();
-        setCamps(uniqueCamps);
-      }
-    } catch (error: any) {
-      toast({
-        title: "Error loading people",
-        description: error.message,
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, filters, people, participations]);
 
   const applyFilters = () => {
     let filtered = [...people];
-
+    // Map person participations
+    const personIdToParticipations: Record<string, any[]> = {};
+    participations.forEach((p: any) => {
+      if (!personIdToParticipations[p.person_id])
+        personIdToParticipations[p.person_id] = [];
+      personIdToParticipations[p.person_id].push(p);
+    });
     // Search filter
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -314,109 +228,110 @@ const People = () => {
           p.email?.toLowerCase().includes(query)
       );
     }
-
     // Region filter
     if (filters.region_id) {
       filtered = filtered.filter((p) => p.region_id === filters.region_id);
     }
-
     // Gender multiselect filter
     if (filters.genders.length > 0) {
       filtered = filtered.filter(
         (p) => p.gender && filters.genders.includes(p.gender)
       );
     }
-
     // Country multiselect filter
     if (filters.countries.length > 0) {
       filtered = filtered.filter(
         (p) => p.country && filters.countries.includes(p.country)
       );
     }
-
     // Skills multiselect filter
     if (filters.skills.length > 0) {
-      filtered = filtered.filter((p) =>
-        p.skills?.some((skill) => filters.skills.includes(skill))
+      filtered = filtered.filter(
+        (p) =>
+          Array.isArray(p.skills) &&
+          p.skills.some((skill) => filters.skills.includes(skill))
       );
     }
-
     // Interests multiselect filter
     if (filters.interests.length > 0) {
-      filtered = filtered.filter((p) =>
-        p.interests?.some((interest) => filters.interests.includes(interest))
+      filtered = filtered.filter(
+        (p) =>
+          Array.isArray(p.interests) &&
+          p.interests.some((interest) => filters.interests.includes(interest))
       );
     }
-
     // Community roles multiselect filter
     if (filters.community_roles.length > 0) {
-      filtered = filtered.filter((p) =>
-        p.roles_in_community?.some((role) =>
-          filters.community_roles.includes(role)
-        )
+      filtered = filtered.filter(
+        (p) =>
+          Array.isArray(p.roles_in_community) &&
+          p.roles_in_community.some((role) =>
+            filters.community_roles.includes(role)
+          )
       );
     }
-
     // Camps multiselect filter
     if (filters.camps.length > 0) {
-      filtered = filtered.filter((p) =>
-        p.camps?.some((camp) => filters.camps.includes(camp))
+      filtered = filtered.filter(
+        (p) =>
+          Array.isArray(p.camps) &&
+          p.camps.some((camp) => filters.camps.includes(camp))
       );
     }
-
     // Nationality filter
     if (filters.nationalities.length > 0) {
       filtered = filtered.filter(
         (p) => p.nationality && filters.nationalities.includes(p.nationality)
       );
     }
-
     // Languages multiselect filter
     if (filters.languages.length > 0) {
-      filtered = filtered.filter((p) =>
-        p.languages?.some((lang) => filters.languages.includes(lang))
+      filtered = filtered.filter(
+        (p) =>
+          Array.isArray(p.languages) &&
+          p.languages.some((lang) => filters.languages.includes(lang))
       );
     }
-
     // Newsletter filter
     if (filters.newsletter === "yes") {
       filtered = filtered.filter((p) => p.newsletter_belgian_burners === true);
     } else if (filters.newsletter === "no") {
       filtered = filtered.filter((p) => p.newsletter_belgian_burners === false);
     }
-
     // Email consent filter
     if (filters.email_consent === "yes") {
       filtered = filtered.filter((p) => p.consent_email_contact === true);
     } else if (filters.email_consent === "no") {
       filtered = filtered.filter((p) => p.consent_email_contact === false);
     }
-
     // Event roles filter
     if (filters.event_roles.length > 0) {
-      filtered = filtered.filter((p) =>
-        (p as any).participations?.some((part: any) =>
-          part.role?.some((r: string) => filters.event_roles.includes(r))
-        )
-      );
+      filtered = filtered.filter((p) => {
+        const parts = personIdToParticipations[p.id] || [];
+        return parts.some((part) =>
+          Array.isArray(part.role)
+            ? part.role.some((r: string) => filters.event_roles.includes(r))
+            : filters.event_roles.includes(part.role)
+        );
+      });
     }
-
     // Events attended filter
     if (filters.events_attended.length > 0) {
-      filtered = filtered.filter((p) =>
-        (p as any).participations?.some((part: any) =>
+      filtered = filtered.filter((p) => {
+        const parts = personIdToParticipations[p.id] || [];
+        return parts.some((part) =>
           filters.events_attended.includes(part.event_id)
-        )
-      );
+        );
+      });
     }
-
     // Participation status filter
     if (filters.participation_statuses.length > 0) {
-      filtered = filtered.filter((p) =>
-        (p as any).participations?.some((part: any) =>
+      filtered = filtered.filter((p) => {
+        const parts = personIdToParticipations[p.id] || [];
+        return parts.some((part) =>
           filters.participation_statuses.includes(part.status)
-        )
-      );
+        );
+      });
     }
 
     setFilteredPeople(filtered);
@@ -442,7 +357,7 @@ const People = () => {
     setSearchQuery("");
   };
 
-  const getDisplayName = (person: Person) => {
+  const getDisplayName = (person: PersonType) => {
     return (
       person.display_name ||
       person.burner_name ||
@@ -471,28 +386,19 @@ const People = () => {
 
   const handleBulkDelete = async () => {
     if (!isSuperAdmin || selectedPeople.size === 0) return;
-
     const count = selectedPeople.size;
     const label = count === 1 ? "person" : "people";
-
     if (!confirm(`Are you sure you want to delete ${count} ${label}?`)) return;
-
     setIsDeleting(true);
     try {
-      const { error } = await supabase
-        .from("people")
-        .delete()
-        .in("id", Array.from(selectedPeople));
-
-      if (error) throw error;
-
+      await deleteMultiplePeople.mutateAsync(Array.from(selectedPeople));
       toast({
         title: "Success",
         description: `Deleted ${count} ${label}`,
       });
-
       setSelectedPeople(new Set());
-      fetchPeople();
+      // Refetch people after delete
+      peopleQuery.refetch?.();
     } catch (error: any) {
       toast({
         title: "Error deleting people",
@@ -506,32 +412,16 @@ const People = () => {
 
   const handleUploadPicture = async (personId: string, file: File) => {
     try {
-      const fileExt = file.name.split(".").pop();
-      const filePath = `${user?.id}/${personId}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("profile-pictures")
-        .upload(filePath, file, { upsert: true });
-
-      if (uploadError) throw uploadError;
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("profile-pictures").getPublicUrl(filePath);
-
-      const { error: updateError } = await supabase
-        .from("people")
-        .update({ picture_url: publicUrl })
-        .eq("id", personId);
-
-      if (updateError) throw updateError;
-
+      await uploadProfilePicture.mutateAsync({
+        file,
+        fileName: personId,
+        contentType: file.type,
+      });
       toast({
         title: "Success",
         description: "Picture uploaded successfully",
       });
-
-      fetchPeople();
+      peopleQuery.refetch?.();
     } catch (error: any) {
       toast({
         title: "Error uploading picture",
@@ -608,14 +498,14 @@ const People = () => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Region</label>
                 <MultiSelect
-                  options={regions.map((r) => r.id)}
+                  options={regions.map((r: any) => r.id)}
                   selected={filters.region_id ? [filters.region_id] : []}
                   onChange={(selected) =>
                     setFilters({ ...filters, region_id: selected[0] || "" })
                   }
                   placeholder="All regions"
                   formatLabel={(id) =>
-                    regions.find((r) => r.id === id)?.name || id
+                    regions.find((r: any) => r.id === id)?.name || id
                   }
                 />
               </div>
@@ -649,14 +539,14 @@ const People = () => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Events Attended</label>
                 <MultiSelect
-                  options={events.map((e) => e.id)}
+                  options={events.map((e: any) => e.id)}
                   selected={filters.events_attended}
                   onChange={(selected) =>
                     setFilters({ ...filters, events_attended: selected })
                   }
                   placeholder="Any event"
                   formatLabel={(id) => {
-                    const event = events.find((e) => e.id === id);
+                    const event = events.find((e: any) => e.id === id);
                     return event ? `${event.name} (${event.year})` : id;
                   }}
                 />

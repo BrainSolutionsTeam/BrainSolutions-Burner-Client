@@ -24,6 +24,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import AuditLogsService from "@/hooks/services/useAuditLogs";
 
 interface AuditLog {
   id: string;
@@ -43,20 +44,32 @@ const AuditLogs = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [loading, setLoading] = useState(true);
+  // const [logs, setLogs] = useState<AuditLog[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [actionFilter, setActionFilter] = useState<string>("all");
   const [moduleFilter, setModuleFilter] = useState<string>("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  // Fetch audit logs via hooks
+  const {
+    data: logs,
+    isLoading: loading,
+    error: auditLogsError,
+    refetch,
+  } = AuditLogsService.useAuditLogs();
 
   useEffect(() => {
     if (!user) {
       navigate("/auth");
       return;
     }
-
+    if (auditLogsError) {
+      toast({
+        title: "Error fetching audit logs",
+        description: auditLogsError.message,
+        variant: "destructive",
+      });
+    }
     if (!roleLoading && role !== "super_admin" && role !== "region_admin") {
       toast({
         title: "Access Denied",
@@ -66,33 +79,7 @@ const AuditLogs = () => {
       navigate("/");
       return;
     }
-
-    fetchLogs();
-  }, [user, role, roleLoading, navigate]);
-
-  const fetchLogs = async () => {
-    try {
-      setLoading(true);
-      const query = supabase
-        .from("audit_log")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      setLogs(data || []);
-    } catch (error) {
-      console.error("Error fetching audit logs:", error);
-      toast({
-        title: "Error",
-        description: "Failed to load audit logs.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [user, role, roleLoading, navigate, toast, auditLogsError]);
 
   const filteredLogs = logs.filter((log) => {
     const matchesSearch =
@@ -142,7 +129,7 @@ const AuditLogs = () => {
             </Button>
             <h1 className="text-3xl font-bold">Audit Logs</h1>
           </div>
-          <Button onClick={fetchLogs}>Refresh</Button>
+          <Button onClick={() => refetch()}>Refresh</Button>
         </div>
 
         <Card className="p-4 mb-6">

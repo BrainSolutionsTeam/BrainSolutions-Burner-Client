@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
+import { format } from "date-fns";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MultiSelect } from "@/components/ui/multi-select";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import { useNavigate } from "react-router-dom";
-import { format } from "date-fns";
+import EventsService from "@/hooks/services/useEvents";
+import RegionsService from "@/hooks/services/useRegions";
+import AdminLookupsService from "@/hooks/services/useAdminLookups";
 
 interface Event {
   id: string;
@@ -38,68 +39,53 @@ const EventsMap = () => {
     statuses: [] as string[],
   });
 
-  const { data: events = [] } = useQuery({
-    queryKey: ["events-map"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("events")
-        .select("id, name, city, country, lat, lng, region_id, start_date, end_date, type, status, year")
-        .not("lat", "is", null)
-        .not("lng", "is", null);
+  const { data: events = [] } = EventsService.useEvents();
+  const { data: regions = [] } = RegionsService.useRegions();
+  const { data: adminLookups = [], isLoading: adminLookupsLoading } =
+    AdminLookupsService.useAdminLookups?.() ?? { data: [], isLoading: false };
 
-      if (error) throw error;
-      return data as Event[];
-    },
-  });
+  const eventTypes = adminLookups
+    .filter(
+      (lookup) =>
+        lookup.type === "event_type" && lookup.active === true && lookup.value
+    )
+    .map((lookup) => lookup.value);
 
-  const { data: regions = [] } = useQuery({
-    queryKey: ["regions"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("regions")
-        .select("*")
-        .order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
+  const eventStatuses = adminLookups
+    .filter(
+      (lookup) =>
+        lookup.type === "event_status" && lookup.active === true && lookup.value
+    )
+    .map((lookup) => lookup.value);
 
-  const { data: eventTypes = [] } = useQuery({
-    queryKey: ["event-types"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("admin_lookups")
-        .select("value")
-        .eq("type", "event_type")
-        .eq("active", true);
-      if (error) throw error;
-      return data.map(d => d.value);
-    },
-  });
+  const years = Array.from(
+    new Set(
+      events.map(
+        (e) => e.year?.toString() || new Date().getFullYear().toString()
+      )
+    )
+  ).sort((a, b) => parseInt(b) - parseInt(a));
 
-  const { data: eventStatuses = [] } = useQuery({
-    queryKey: ["event-statuses"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("admin_lookups")
-        .select("value")
-        .eq("type", "event_status")
-        .eq("active", true);
-      if (error) throw error;
-      return data.map(d => d.value);
-    },
-  });
+  const eventNames = Array.from(new Set(events.map((e) => e.name))).sort();
 
-  const years = Array.from(new Set(events.map(e => e.year?.toString() || new Date().getFullYear().toString())))
-    .sort((a, b) => parseInt(b) - parseInt(a));
-
-  const eventNames = Array.from(new Set(events.map(e => e.name))).sort();
-
-  const filteredEvents = events.filter(event => {
-    if (filters.years.length > 0 && (!event.year || !filters.years.includes(event.year.toString()))) return false;
-    if (filters.names.length > 0 && !filters.names.includes(event.name)) return false;
-    if (filters.types.length > 0 && (!event.type || !filters.types.includes(event.type))) return false;
-    if (filters.statuses.length > 0 && (!event.status || !filters.statuses.includes(event.status))) return false;
+  const filteredEvents = events.filter((event) => {
+    if (
+      filters.years.length > 0 &&
+      (!event.year || !filters.years.includes(event.year.toString()))
+    )
+      return false;
+    if (filters.names.length > 0 && !filters.names.includes(event.name))
+      return false;
+    if (
+      filters.types.length > 0 &&
+      (!event.type || !filters.types.includes(event.type))
+    )
+      return false;
+    if (
+      filters.statuses.length > 0 &&
+      (!event.status || !filters.statuses.includes(event.status))
+    )
+      return false;
     return true;
   });
 
@@ -110,7 +96,8 @@ const EventsMap = () => {
     map.current = L.map(mapContainer.current).setView([50.8503, 4.3517], 6);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map.current);
 
     markersLayer.current = L.layerGroup().addTo(map.current);
@@ -132,7 +119,7 @@ const EventsMap = () => {
 
     const bounds = L.latLngBounds([]);
 
-    filteredEvents.forEach(event => {
+    filteredEvents.forEach((event) => {
       if (event.lat && event.lng) {
         const marker = L.marker([event.lat, event.lng], {
           icon: L.divIcon({
@@ -144,16 +131,24 @@ const EventsMap = () => {
         });
 
         const location = [event.city, event.country].filter(Boolean).join(", ");
-        const dates = event.start_date 
-          ? `${format(new Date(event.start_date), "dd/MM/yyyy")}${event.end_date ? ` - ${format(new Date(event.end_date), "dd/MM/yyyy")}` : ''}`
-          : '';
+        const dates = event.start_date
+          ? `${format(new Date(event.start_date), "dd/MM/yyyy")}${
+              event.end_date
+                ? ` - ${format(new Date(event.end_date), "dd/MM/yyyy")}`
+                : ""
+            }`
+          : "";
 
         marker.bindPopup(`
           <div style="min-width: 200px;">
             <strong style="font-size: 14px;">${event.name}</strong><br/>
-            ${location ? `<small>${location}</small><br/>` : ''}
-            ${dates ? `<small>${dates}</small><br/>` : ''}
-            ${event.status ? `<small><strong>Status:</strong> ${event.status}</small><br/>` : ''}
+            ${location ? `<small>${location}</small><br/>` : ""}
+            ${dates ? `<small>${dates}</small><br/>` : ""}
+            ${
+              event.status
+                ? `<small><strong>Status:</strong> ${event.status}</small><br/>`
+                : ""
+            }
             <button 
               onclick="window.location.href='/events/${event.id}'" 
               style="margin-top: 8px; padding: 4px 12px; background: hsl(var(--accent)); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;"
@@ -180,7 +175,8 @@ const EventsMap = () => {
           <div>
             <h1 className="text-3xl font-bold">Events Map</h1>
             <p className="text-muted-foreground mt-1">
-              {filteredEvents.length} {filteredEvents.length === 1 ? 'event' : 'events'} on map
+              {filteredEvents.length}{" "}
+              {filteredEvents.length === 1 ? "event" : "events"} on map
             </p>
           </div>
 
@@ -196,7 +192,9 @@ const EventsMap = () => {
               <MultiSelect
                 options={years}
                 selected={filters.years}
-                onChange={(selected) => setFilters({ ...filters, years: selected })}
+                onChange={(selected) =>
+                  setFilters({ ...filters, years: selected })
+                }
                 placeholder="All years"
               />
             </div>
@@ -206,7 +204,9 @@ const EventsMap = () => {
               <MultiSelect
                 options={eventNames}
                 selected={filters.names}
-                onChange={(selected) => setFilters({ ...filters, names: selected })}
+                onChange={(selected) =>
+                  setFilters({ ...filters, names: selected })
+                }
                 placeholder="All events"
               />
             </div>
@@ -216,9 +216,14 @@ const EventsMap = () => {
               <MultiSelect
                 options={eventTypes}
                 selected={filters.types}
-                onChange={(selected) => setFilters({ ...filters, types: selected })}
+                onChange={(selected) =>
+                  setFilters({ ...filters, types: selected })
+                }
                 placeholder="All types"
-                formatLabel={(type) => type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, ' ')}
+                formatLabel={(type) =>
+                  type.charAt(0).toUpperCase() +
+                  type.slice(1).replace(/_/g, " ")
+                }
               />
             </div>
 
@@ -227,15 +232,21 @@ const EventsMap = () => {
               <MultiSelect
                 options={eventStatuses}
                 selected={filters.statuses}
-                onChange={(selected) => setFilters({ ...filters, statuses: selected })}
+                onChange={(selected) =>
+                  setFilters({ ...filters, statuses: selected })
+                }
                 placeholder="All statuses"
-                formatLabel={(status) => status.charAt(0).toUpperCase() + status.slice(1)}
+                formatLabel={(status) =>
+                  status.charAt(0).toUpperCase() + status.slice(1)
+                }
               />
             </div>
 
-            <Button 
+            <Button
               variant="outline"
-              onClick={() => setFilters({ years: [], names: [], types: [], statuses: [] })}
+              onClick={() =>
+                setFilters({ years: [], names: [], types: [], statuses: [] })
+              }
               className="md:col-span-2 lg:col-span-4 xl:col-span-1"
             >
               Clear Filters

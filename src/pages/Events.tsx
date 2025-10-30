@@ -1,19 +1,44 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, MapPin, Flame, Plus, Search, Filter, ArrowLeft, LayoutGrid, List, Trash2 } from "lucide-react";
+import {
+  Calendar,
+  MapPin,
+  Flame,
+  Plus,
+  Search,
+  Filter,
+  ArrowLeft,
+  LayoutGrid,
+  List,
+  Trash2,
+} from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { format } from "date-fns";
+import EventsService from "@/hooks/services/useEvents";
+import CountriesService from "@/hooks/services/useCountries";
+import AdminLookupsService from "@/hooks/services/useAdminLookups";
 
 interface Event {
   id: string;
@@ -52,71 +77,103 @@ const Events = () => {
   const [eventTypes, setEventTypes] = useState<string[]>([]);
   const [eventStatuses, setEventStatuses] = useState<string[]>([]);
 
+  // --- React Query hooks for data ---
+  const {
+    data: eventsData = [],
+    isLoading: isEventsLoading,
+    isError: isEventsError,
+    error: eventsError,
+    refetch: refetchEvents,
+  } = EventsService.useEvents();
+
+  const { data: countriesData = [], isLoading: isCountriesLoading } =
+    CountriesService.useCountries?.() ?? { data: [], isLoading: false };
+
+  const { data: lookupsData = [], isLoading: isLookupsLoading } =
+    AdminLookupsService.useAdminLookups?.() ?? { data: [], isLoading: false };
+
+  // Update local states when hook data changes
   useEffect(() => {
-    loadDropdownOptions();
-    loadEvents();
-  }, []);
+    setLoading(isEventsLoading || isCountriesLoading || isLookupsLoading);
+  }, [isEventsLoading, isCountriesLoading, isLookupsLoading]);
 
-  const loadDropdownOptions = async () => {
-    // Load countries
-    const { data: countriesData } = await supabase
-      .from("countries")
-      .select("name")
-      .eq("active", true)
-      .order("name");
-    setAllCountries(countriesData?.map(c => c.name) || []);
-
-    // Load event types and statuses
-    const { data: lookupsData } = await supabase
-      .from("admin_lookups")
-      .select("type, value")
-      .eq("active", true)
-      .in("type", ["event_type", "event_status"]);
-
-    if (lookupsData) {
-      setEventTypes(lookupsData.filter(l => l.type === "event_type").map(l => l.value));
-      setEventStatuses(lookupsData.filter(l => l.type === "event_status").map(l => l.value));
+  useEffect(() => {
+    // Set allCountries from countriesData
+    if (countriesData && Array.isArray(countriesData)) {
+      setAllCountries(
+        countriesData
+          .filter((c: any) => c.active !== false)
+          .map((c: any) => c.name)
+          .sort((a: string, b: string) => a.localeCompare(b))
+      );
     }
-  };
+  }, [countriesData]);
 
-  const loadEvents = async () => {
-    try {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from("events")
-        .select("*")
-        .order("start_date", { ascending: false });
+  useEffect(() => {
+    // Set eventTypes and eventStatuses from lookupsData
+    if (lookupsData && Array.isArray(lookupsData)) {
+      setEventTypes(
+        lookupsData
+          .filter((l: any) => l.type === "event_type" && l.active !== false)
+          .map((l: any) => l.value)
+      );
+      setEventStatuses(
+        lookupsData
+          .filter((l: any) => l.type === "event_status" && l.active !== false)
+          .map((l: any) => l.value)
+      );
+    }
+  }, [lookupsData]);
 
-      if (error) throw error;
-
-      setEvents(data || []);
-
+  useEffect(() => {
+    // Set events and years from eventsData
+    if (Array.isArray(eventsData)) {
+      setEvents(eventsData as Event[]);
       // Extract unique years for filters
-      const uniqueYears = [...new Set(data?.map((e) => e.year).filter(Boolean) as number[])].sort((a, b) => b - a);
+      const uniqueYears = [
+        ...new Set(
+          eventsData.map((e: any) => e.year).filter(Boolean) as number[]
+        ),
+      ].sort((a, b) => b - a);
       setYears(uniqueYears);
-    } catch (error: any) {
+    }
+  }, [eventsData]);
+
+  useEffect(() => {
+    // Show error toast if events loading fails
+    if (isEventsError && eventsError) {
       toast({
         title: "Error loading events",
-        description: error.message,
+        description:
+          (eventsError as any).message || "An error occurred loading events.",
         variant: "destructive",
       });
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [isEventsError, eventsError, toast]);
 
   const filteredEvents = events.filter((event) => {
-    const matchesSearch = 
+    const matchesSearch =
       event.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       event.city?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       event.country?.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesType = filterTypes.length === 0 || filterTypes.includes(event.type);
-    const matchesYear = filterYears.length === 0 || filterYears.includes(event.year.toString());
-    const matchesStatus = filterStatuses.length === 0 || filterStatuses.includes(event.status);
-    const matchesCountry = filterCountries.length === 0 || filterCountries.includes(event.country || "");
+    const matchesType =
+      filterTypes.length === 0 || filterTypes.includes(event.type);
+    const matchesYear =
+      filterYears.length === 0 || filterYears.includes(event.year.toString());
+    const matchesStatus =
+      filterStatuses.length === 0 || filterStatuses.includes(event.status);
+    const matchesCountry =
+      filterCountries.length === 0 ||
+      filterCountries.includes(event.country || "");
 
-    return matchesSearch && matchesType && matchesYear && matchesStatus && matchesCountry;
+    return (
+      matchesSearch &&
+      matchesType &&
+      matchesYear &&
+      matchesStatus &&
+      matchesCountry
+    );
   });
 
   const formatDate = (dateStr: string | null) => {
@@ -125,7 +182,7 @@ const Events = () => {
   };
 
   const getTypeLabel = (type: string) => {
-    return type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, ' ');
+    return type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, " ");
   };
 
   const getTypeColor = (type: string) => {
@@ -135,7 +192,7 @@ const Events = () => {
       workshop: "bg-blue-500/10 text-blue-500 border-blue-500/20",
       els: "bg-green-500/10 text-green-500 border-green-500/20",
       meetup: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
-      other: "bg-gray-500/10 text-gray-500 border-gray-500/20"
+      other: "bg-gray-500/10 text-gray-500 border-gray-500/20",
     };
     return colors[type] || colors.other;
   };
@@ -154,31 +211,35 @@ const Events = () => {
     if (selectedEvents.size === filteredEvents.length) {
       setSelectedEvents(new Set());
     } else {
-      setSelectedEvents(new Set(filteredEvents.map(e => e.id)));
+      setSelectedEvents(new Set(filteredEvents.map((e) => e.id)));
     }
   };
 
+  // Use EventsService.useDeleteEvent for deletion
+  const deleteEventMutation = EventsService.useDeleteEvent?.();
+
   const handleBulkDelete = async () => {
     if (!isSuperAdmin || selectedEvents.size === 0) return;
-    
-    if (!confirm(`Are you sure you want to delete ${selectedEvents.size} event(s)?`)) return;
+
+    if (
+      !confirm(
+        `Are you sure you want to delete ${selectedEvents.size} event(s)?`
+      )
+    )
+      return;
 
     setIsDeleting(true);
     try {
-      const { error } = await supabase
-        .from("events")
-        .delete()
-        .in("id", Array.from(selectedEvents));
-
-      if (error) throw error;
-
+      // Delete each selected event one by one
+      for (const id of selectedEvents) {
+        await deleteEventMutation.mutateAsync(id);
+      }
       toast({
         title: "Success",
         description: `Deleted ${selectedEvents.size} event(s)`,
       });
-      
       setSelectedEvents(new Set());
-      loadEvents();
+      await refetchEvents();
     } catch (error: any) {
       toast({
         title: "Error deleting events",
@@ -191,7 +252,10 @@ const Events = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--gradient-subtle)" }}>
+    <div
+      className="min-h-screen"
+      style={{ background: "var(--gradient-subtle)" }}
+    >
       <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-4">
@@ -254,7 +318,7 @@ const Events = () => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Year</label>
                 <MultiSelect
-                  options={years.map(y => y.toString())}
+                  options={years.map((y) => y.toString())}
                   selected={filterYears}
                   onChange={setFilterYears}
                   placeholder="All years"
@@ -268,7 +332,9 @@ const Events = () => {
                   selected={filterStatuses}
                   onChange={setFilterStatuses}
                   placeholder="All statuses"
-                  formatLabel={(status) => status.charAt(0).toUpperCase() + status.slice(1)}
+                  formatLabel={(status) =>
+                    status.charAt(0).toUpperCase() + status.slice(1)
+                  }
                 />
               </div>
 
@@ -287,7 +353,8 @@ const Events = () => {
               <div className="text-sm text-muted-foreground">
                 <p>
                   Showing {filteredEvents.length} of {events.length} events
-                  {selectedEvents.size > 0 && ` • ${selectedEvents.size} selected`}
+                  {selectedEvents.size > 0 &&
+                    ` • ${selectedEvents.size} selected`}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -318,7 +385,11 @@ const Events = () => {
                     <List className="h-4 w-4" />
                   </Button>
                 </div>
-                {(filterTypes.length > 0 || filterYears.length > 0 || filterStatuses.length > 0 || filterCountries.length > 0 || searchTerm) && (
+                {(filterTypes.length > 0 ||
+                  filterYears.length > 0 ||
+                  filterStatuses.length > 0 ||
+                  filterCountries.length > 0 ||
+                  searchTerm) && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -374,9 +445,12 @@ const Events = () => {
         ) : viewMode === "card" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredEvents.map((event) => (
-              <Card key={event.id} className="hover:shadow-lg transition-shadow relative m-1">
+              <Card
+                key={event.id}
+                className="hover:shadow-lg transition-shadow relative m-1"
+              >
                 {isSuperAdmin && (
-                  <div 
+                  <div
                     className="absolute top-4 left-4 z-10"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -386,24 +460,39 @@ const Events = () => {
                     />
                   </div>
                 )}
-                <div 
+                <div
                   className="cursor-pointer"
                   onClick={() => navigate(`/events/${event.id}`)}
                 >
                   <CardHeader className={isSuperAdmin ? "pl-12" : ""}>
                     <div className="flex items-start justify-between gap-2">
-                      <CardTitle className="text-lg line-clamp-2">{event.name}</CardTitle>
+                      <CardTitle className="text-lg line-clamp-2">
+                        {event.name}
+                      </CardTitle>
                       {event.official_burn && (
-                        <Badge variant="outline" className="bg-orange-500/10 text-orange-500 border-orange-500/20 shrink-0">
+                        <Badge
+                          variant="outline"
+                          className="bg-orange-500/10 text-orange-500 border-orange-500/20 shrink-0"
+                        >
                           Official
                         </Badge>
                       )}
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Badge variant="outline" className={getTypeColor(event.type)}>
+                      <Badge
+                        variant="outline"
+                        className={getTypeColor(event.type)}
+                      >
                         {getTypeLabel(event.type)}
                       </Badge>
-                      <Badge variant="outline" className={event.status === "planned" ? "bg-green-500/10 text-green-500" : "bg-gray-500/10 text-gray-500"}>
+                      <Badge
+                        variant="outline"
+                        className={
+                          event.status === "planned"
+                            ? "bg-green-500/10 text-green-500"
+                            : "bg-gray-500/10 text-gray-500"
+                        }
+                      >
                         {event.status === "planned" ? "Upcoming" : "Past"}
                       </Badge>
                     </div>
@@ -413,7 +502,9 @@ const Events = () => {
                       <Calendar className="h-4 w-4" />
                       <span>
                         {formatDate(event.start_date)}
-                        {event.end_date && event.start_date !== event.end_date && ` - ${formatDate(event.end_date)}`}
+                        {event.end_date &&
+                          event.start_date !== event.end_date &&
+                          ` - ${formatDate(event.end_date)}`}
                       </span>
                     </div>
                     {(event.city || event.country) && (
@@ -443,7 +534,10 @@ const Events = () => {
               </div>
             )}
             {filteredEvents.map((event) => (
-              <Card key={event.id} className="hover:shadow-md transition-shadow">
+              <Card
+                key={event.id}
+                className="hover:shadow-md transition-shadow"
+              >
                 <div className="flex items-center gap-4 p-4">
                   {isSuperAdmin && (
                     <Checkbox
@@ -452,7 +546,7 @@ const Events = () => {
                       onClick={(e) => e.stopPropagation()}
                     />
                   )}
-                  <div 
+                  <div
                     className="flex-1 cursor-pointer"
                     onClick={() => navigate(`/events/${event.id}`)}
                   >
@@ -461,16 +555,29 @@ const Events = () => {
                         <div className="flex items-center gap-2 mb-1">
                           <h3 className="font-semibold">{event.name}</h3>
                           {event.official_burn && (
-                            <Badge variant="outline" className="bg-orange-500/10 text-orange-500 border-orange-500/20">
+                            <Badge
+                              variant="outline"
+                              className="bg-orange-500/10 text-orange-500 border-orange-500/20"
+                            >
                               Official
                             </Badge>
                           )}
                         </div>
                         <div className="flex items-center gap-2 flex-wrap text-sm">
-                          <Badge variant="outline" className={getTypeColor(event.type)}>
+                          <Badge
+                            variant="outline"
+                            className={getTypeColor(event.type)}
+                          >
                             {getTypeLabel(event.type)}
                           </Badge>
-                          <Badge variant="outline" className={event.status === "planned" ? "bg-green-500/10 text-green-500" : "bg-gray-500/10 text-gray-500"}>
+                          <Badge
+                            variant="outline"
+                            className={
+                              event.status === "planned"
+                                ? "bg-green-500/10 text-green-500"
+                                : "bg-gray-500/10 text-gray-500"
+                            }
+                          >
                             {event.status === "planned" ? "Upcoming" : "Past"}
                           </Badge>
                         </div>
@@ -480,7 +587,9 @@ const Events = () => {
                           <Calendar className="h-4 w-4" />
                           <span>
                             {formatDate(event.start_date)}
-                            {event.end_date && event.start_date !== event.end_date && ` - ${formatDate(event.end_date)}`}
+                            {event.end_date &&
+                              event.start_date !== event.end_date &&
+                              ` - ${formatDate(event.end_date)}`}
                           </span>
                         </div>
                         {(event.city || event.country) && (
@@ -493,7 +602,9 @@ const Events = () => {
                             </span>
                           </div>
                         )}
-                        <span className="text-lg font-bold text-primary">{event.year}</span>
+                        <span className="text-lg font-bold text-primary">
+                          {event.year}
+                        </span>
                       </div>
                     </div>
                   </div>
