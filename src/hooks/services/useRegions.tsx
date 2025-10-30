@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../use-toast";
+import apiFetch from "@/lib/apiFetch";
 
 export interface Region {
   id?: string;
@@ -12,7 +13,7 @@ const RegionsService = {
     return useQuery<Region[]>({
       queryKey: ["regions"],
       queryFn: async () => {
-        const res = await fetch("/api/regions");
+        const res = await apiFetch("/api/regions");
         return res.json();
       },
     });
@@ -22,7 +23,7 @@ const RegionsService = {
     return useQuery<Region>({
       queryKey: ["regions", id],
       queryFn: async () => {
-        const res = await fetch(`/api/regions/${id}`);
+        const res = await apiFetch(`/api/regions/${id}`);
         return res.json();
       },
       enabled: !!id,
@@ -34,7 +35,7 @@ const RegionsService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (region: Region) => {
-        const res = await fetch("/api/regions", {
+        const res = await apiFetch("/api/regions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(region),
@@ -69,7 +70,7 @@ const RegionsService = {
         id: string;
         data: Partial<Region>;
       }) => {
-        const res = await fetch(`/api/regions/${id}`, {
+        const res = await apiFetch(`/api/regions/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
@@ -98,7 +99,7 @@ const RegionsService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (id: string) => {
-        const res = await fetch(`/api/regions/${id}`, {
+        const res = await apiFetch(`/api/regions/${id}`, {
           method: "DELETE",
         });
         return res.json();

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../use-toast";
 import { PersonType } from "@/types/people";
+import apiFetch from "@/lib/apiFetch";
 
 export interface Person {
   id?: string;
@@ -14,8 +15,11 @@ const PeopleService = {
     return useQuery<PersonType[]>({
       queryKey: ["people"],
       queryFn: async () => {
-        const res = await fetch("/api/people");
-        return res.json();
+        const res = await apiFetch("/api/people").then((res) => {
+          console.log("Fetched people:", res);
+          return res.json();
+        });
+        return res;
       },
     });
   },
@@ -24,7 +28,7 @@ const PeopleService = {
     return useQuery<PersonType>({
       queryKey: ["people", id],
       queryFn: async () => {
-        const res = await fetch(`/api/people/${id}`);
+        const res = await apiFetch(`/api/people/${id}`);
         return res.json();
       },
       enabled: !!id,
@@ -35,7 +39,7 @@ const PeopleService = {
     return useQuery<PersonType>({
       queryKey: ["people", "email", email],
       queryFn: async () => {
-        const res = await fetch(
+        const res = await apiFetch(
           `/api/people/email/${encodeURIComponent(email)}`
         );
         return res.json();
@@ -49,7 +53,7 @@ const PeopleService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (data: PersonType) => {
-        const res = await fetch("/api/people", {
+        const res = await apiFetch("/api/people", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
@@ -78,7 +82,7 @@ const PeopleService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (people: PersonType[]) => {
-        const res = await fetch("/api/people/bulk", {
+        const res = await apiFetch("/api/people/bulk", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(people),
@@ -113,7 +117,7 @@ const PeopleService = {
         id: string;
         data: Partial<PersonType>;
       }) => {
-        const res = await fetch(`/api/people/${id}`, {
+        const res = await apiFetch(`/api/people/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
@@ -142,7 +146,7 @@ const PeopleService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (id: string) => {
-        const res = await fetch(`/api/people/${id}`, { method: "DELETE" });
+        const res = await apiFetch(`/api/people/${id}`, { method: "DELETE" });
         return res.json();
       },
       onSuccess: () => {
@@ -167,7 +171,7 @@ const PeopleService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (ids: string[]) => {
-        const res = await fetch("/api/people", {
+        const res = await apiFetch("/api/people", {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ids }),

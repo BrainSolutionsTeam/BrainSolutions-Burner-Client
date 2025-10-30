@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../use-toast";
+import apiFetch from "@/lib/apiFetch";
 
 export interface AdminLookup {
   id: string;
@@ -26,7 +27,7 @@ const AdminLookupsService = {
     return useQuery<AdminLookup[]>({
       queryKey: ["admin-lookups"],
       queryFn: async () => {
-        const res = await fetch("/api/admin-lookups");
+        const res = await apiFetch("/api/admin-lookups");
         return res.json();
       },
     });
@@ -37,7 +38,7 @@ const AdminLookupsService = {
     return useQuery<AdminLookup[]>({
       queryKey: ["admin-lookups", "type", type],
       queryFn: async () => {
-        const res = await fetch(
+        const res = await apiFetch(
           `/api/admin-lookups/type/${encodeURIComponent(type)}`
         );
         return res.json();
@@ -56,7 +57,7 @@ const AdminLookupsService = {
       Pick<AdminLookup, "type" | "value" | "active">
     >({
       mutationFn: async (data: AdminLookup) => {
-        const res = await fetch("/api/admin-lookups", {
+        const res = await apiFetch("/api/admin-lookups", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
@@ -92,7 +93,7 @@ const AdminLookupsService = {
         id: string;
         data: Partial<AdminLookup>;
       }) => {
-        const res = await fetch(`/api/admin-lookups/${id}`, {
+        const res = await apiFetch(`/api/admin-lookups/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
@@ -119,7 +120,7 @@ const AdminLookupsService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (id: string) => {
-        const res = await fetch(`/api/admin-lookups/${id}`, {
+        const res = await apiFetch(`/api/admin-lookups/${id}`, {
           method: "DELETE",
         });
         return res.json();

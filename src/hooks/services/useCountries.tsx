@@ -1,3 +1,4 @@
+import apiFetch from "@/lib/apiFetch";
 import { useQuery } from "@tanstack/react-query";
 
 const CountriesService = {
@@ -5,7 +6,7 @@ const CountriesService = {
     return useQuery({
       queryKey: ["countries"],
       queryFn: async () => {
-        const res = await fetch("/api/countries");
+        const res = await apiFetch("/api/countries");
         return res.json();
       },
     });
@@ -15,7 +16,7 @@ const CountriesService = {
     return useQuery({
       queryKey: ["countries", "active"],
       queryFn: async () => {
-        const res = await fetch("/api/countries/active");
+        const res = await apiFetch("/api/countries/active");
         return res.json();
       },
     });

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../use-toast";
+import apiFetch from "@/lib/apiFetch";
 
 export interface Event {
   id?: string;
@@ -13,7 +14,7 @@ const EventsService = {
     return useQuery<Event[]>({
       queryKey: ["events"],
       queryFn: async () => {
-        const res = await fetch("/api/events");
+        const res = await apiFetch("/api/events");
         return res.json();
       },
     });
@@ -23,7 +24,7 @@ const EventsService = {
     return useQuery<Event>({
       queryKey: ["events", id],
       queryFn: async () => {
-        const res = await fetch(`/api/events/${id}`);
+        const res = await apiFetch(`/api/events/${id}`);
         return res.json();
       },
       enabled: !!id,
@@ -34,7 +35,7 @@ const EventsService = {
     return useQuery<Event[]>({
       queryKey: ["events", "search", name, year],
       queryFn: async () => {
-        const res = await fetch(
+        const res = await apiFetch(
           `/api/events/search/${encodeURIComponent(name)}/${year}`
         );
         return res.json();
@@ -48,7 +49,7 @@ const EventsService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (eventData: Event) => {
-        const res = await fetch("/api/events", {
+        const res = await apiFetch("/api/events", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(eventData),
@@ -77,7 +78,7 @@ const EventsService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (eventList: Event[]) => {
-        const res = await fetch("/api/events/bulk", {
+        const res = await apiFetch("/api/events/bulk", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(eventList),
@@ -112,7 +113,7 @@ const EventsService = {
         id: string;
         data: Partial<Event>;
       }) => {
-        const res = await fetch(`/api/events/${id}`, {
+        const res = await apiFetch(`/api/events/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
@@ -141,7 +142,7 @@ const EventsService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (id: string) => {
-        const res = await fetch(`/api/events/${id}`, {
+        const res = await apiFetch(`/api/events/${id}`, {
           method: "DELETE",
         });
         return res.json();

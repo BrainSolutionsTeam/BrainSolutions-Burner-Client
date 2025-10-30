@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../use-toast";
+import apiFetch from "@/lib/apiFetch";
 
 export interface AuditLog {
   id?: string;
@@ -14,7 +15,7 @@ const AuditLogsService = {
     return useQuery<AuditLog[]>({
       queryKey: ["audit-logs"],
       queryFn: async () => {
-        const res = await fetch("/api/audit-log");
+        const res = await apiFetch("/api/audit-log");
         return res.json();
       },
     });
@@ -25,7 +26,7 @@ const AuditLogsService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (data: AuditLog) => {
-        const res = await fetch("/api/audit-log", {
+        const res = await apiFetch("/api/audit-log", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
@@ -54,7 +55,7 @@ const AuditLogsService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (logs: AuditLog[]) => {
-        const res = await fetch("/api/audit-log/bulk", {
+        const res = await apiFetch("/api/audit-log/bulk", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(logs),

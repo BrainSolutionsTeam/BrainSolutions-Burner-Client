@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../use-toast";
+import apiFetch from "@/lib/apiFetch";
 
 export interface UserRole {
   id?: string;
@@ -13,7 +14,7 @@ const UserRolesService = {
     return useQuery<UserRole[]>({
       queryKey: ["user-roles"],
       queryFn: async () => {
-        const res = await fetch("/api/user-roles");
+        const res = await apiFetch("/api/user-roles");
         return res.json();
       },
     });
@@ -23,7 +24,7 @@ const UserRolesService = {
     return useQuery<UserRole[]>({
       queryKey: ["user-roles", "user", userId],
       queryFn: async () => {
-        const res = await fetch(`/api/user-roles/user/${userId}`);
+        const res = await apiFetch(`/api/user-roles/user/${userId}`);
         return res.json();
       },
       enabled: !!userId,
@@ -35,7 +36,7 @@ const UserRolesService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (data: UserRole) => {
-        const res = await fetch("/api/user-roles", {
+        const res = await apiFetch("/api/user-roles", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
@@ -70,7 +71,7 @@ const UserRolesService = {
         id: string;
         data: Partial<UserRole>;
       }) => {
-        const res = await fetch(`/api/user-roles/${id}`, {
+        const res = await apiFetch(`/api/user-roles/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
@@ -99,7 +100,7 @@ const UserRolesService = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: async (id: string) => {
-        const res = await fetch(`/api/user-roles/${id}`, {
+        const res = await apiFetch(`/api/user-roles/${id}`, {
           method: "DELETE",
         });
         return res.json();
