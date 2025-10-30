@@ -1,21 +1,52 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Plus, Edit, Trash2, Loader2, Save, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import AdminLookupsService from "@/hooks/services/useAdminLookups";
 
 interface Lookup {
   id: string;
-  type: "gender" | "event_type" | "event_status" | "community_role" | "interest" | "participation_role" | "participation_status" | "skill" | "pronoun";
+  type:
+    | "gender"
+    | "event_type"
+    | "event_status"
+    | "community_role"
+    | "interest"
+    | "participation_role"
+    | "participation_status"
+    | "skill"
+    | "pronoun";
   value: string;
   active: boolean;
   created_at: string;
@@ -39,14 +70,22 @@ const AdminLookups = () => {
   const { isSuperAdmin, isRegionAdmin, loading: roleLoading } = useUserRole();
   const navigate = useNavigate();
   const { toast } = useToast();
-
   const [lookups, setLookups] = useState<Lookup[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [formData, setFormData] = useState<{
-    type: "gender" | "event_type" | "event_status" | "community_role" | "interest" | "participation_role" | "participation_status" | "skill" | "pronoun";
+    type:
+      | "gender"
+      | "event_type"
+      | "event_status"
+      | "community_role"
+      | "interest"
+      | "participation_role"
+      | "participation_status"
+      | "skill"
+      | "pronoun";
     value: string;
     active: boolean;
   }>({
@@ -54,39 +93,49 @@ const AdminLookups = () => {
     value: "",
     active: true,
   });
+  // Services to interact with admin lookups
+  const {
+    data: lookupsData,
+    error: lookupsError,
+    isLoading: lookupsLoading,
+  } = AdminLookupsService.useAdminLookups();
+  const createLookups = AdminLookupsService.useCreateAdminLookup();
+  const updateLookups = AdminLookupsService.useUpdateAdminLookup();
+  const deleteLookups = AdminLookupsService.useDeleteAdminLookup();
 
   useEffect(() => {
     // Wait for roles to load before checking permissions
     if (roleLoading) return;
-    
+
     if (!isSuperAdmin && !isRegionAdmin) {
       navigate("/");
       return;
     }
-    loadLookups();
   }, [isSuperAdmin, isRegionAdmin, roleLoading, navigate]);
 
-  const loadLookups = async () => {
-    try {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from("admin_lookups")
-        .select("*")
-        .order("type")
-        .order("value");
-
-      if (error) throw error;
-      setLookups(data || []);
-    } catch (error: any) {
+  useEffect(() => {
+    // if no user
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    // Look ups error handling
+    if (lookupsError) {
+      setLoading(lookupsLoading);
       toast({
         title: "Error loading lookups",
-        description: error.message,
+        description: lookupsError.message,
         variant: "destructive",
       });
-    } finally {
-      setLoading(false);
+    } else {
+      setLookups(lookupsData);
     }
-  };
+    return;
+  }, [lookupsData, lookupsError, lookupsLoading, toast, navigate, user]);
+
+  useEffect(() => {
+    // Set loading state
+  }, [lookupsError, toast, lookupsLoading]);
 
   const handleAdd = async () => {
     if (!formData.value.trim()) {
@@ -98,63 +147,33 @@ const AdminLookups = () => {
       return;
     }
 
-    try {
-      const { error } = await supabase.from("admin_lookups").insert([formData]);
-      if (error) throw error;
-
-      toast({ title: "Lookup value added successfully" });
-      setFormData({ type: "gender", value: "", active: true });
-      setIsAdding(false);
-      loadLookups();
-    } catch (error: any) {
-      toast({
-        title: "Error adding lookup",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
+    createLookups.mutateAsync(formData, {
+      onSuccess: () => {
+        setFormData({ type: "gender", value: "", active: true });
+        setIsAdding(false);
+      },
+    });
   };
 
   const handleUpdate = async (id: string, updates: Partial<Lookup>) => {
-    try {
-      const { error } = await supabase
-        .from("admin_lookups")
-        .update(updates)
-        .eq("id", id);
-
-      if (error) throw error;
-
-      toast({ title: "Lookup value updated successfully" });
-      setEditingId(null);
-      loadLookups();
-    } catch (error: any) {
-      toast({
-        title: "Error updating lookup",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
+    updateLookups.mutateAsync(
+      { id, data: updates },
+      {
+        onSuccess: () => {
+          setEditingId(null);
+        },
+      }
+    );
   };
 
   const handleDelete = async (id: string) => {
-    try {
-      const { error } = await supabase.from("admin_lookups").delete().eq("id", id);
-      if (error) throw error;
-
-      toast({ title: "Lookup value deleted successfully" });
-      loadLookups();
-    } catch (error: any) {
-      toast({
-        title: "Error deleting lookup",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
+    deleteLookups.mutateAsync(id);
   };
 
-  const filteredLookups = filterType === "all" 
-    ? lookups 
-    : lookups.filter(l => l.type === filterType);
+  const filteredLookups =
+    filterType === "all"
+      ? lookups
+      : lookups.filter((l) => l.type === filterType);
 
   const groupedLookups = filteredLookups.reduce((acc, lookup) => {
     if (!acc[lookup.type]) {
@@ -177,7 +196,10 @@ const AdminLookups = () => {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--gradient-subtle)" }}>
+    <div
+      className="min-h-screen"
+      style={{ background: "var(--gradient-subtle)" }}
+    >
       <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-4">
@@ -206,7 +228,15 @@ const AdminLookups = () => {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label>Type</Label>
-                  <Select value={formData.type} onValueChange={(v) => setFormData({ ...formData, type: v as typeof formData.type })}>
+                  <Select
+                    value={formData.type}
+                    onValueChange={(v) =>
+                      setFormData({
+                        ...formData,
+                        type: v as typeof formData.type,
+                      })
+                    }
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -224,7 +254,9 @@ const AdminLookups = () => {
                   <Label>Value</Label>
                   <Input
                     value={formData.value}
-                    onChange={(e) => setFormData({ ...formData, value: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, value: e.target.value })
+                    }
                     placeholder="Enter value"
                   />
                 </div>
@@ -234,9 +266,13 @@ const AdminLookups = () => {
                   <div className="flex items-center space-x-2 h-10">
                     <Switch
                       checked={formData.active}
-                      onCheckedChange={(checked) => setFormData({ ...formData, active: checked })}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, active: checked })
+                      }
                     />
-                    <span className="text-sm">{formData.active ? "Yes" : "No"}</span>
+                    <span className="text-sm">
+                      {formData.active ? "Yes" : "No"}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -246,10 +282,13 @@ const AdminLookups = () => {
                   <Save className="h-4 w-4 mr-2" />
                   Save
                 </Button>
-                <Button variant="outline" onClick={() => {
-                  setIsAdding(false);
-                  setFormData({ type: "gender", value: "", active: true });
-                }}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsAdding(false);
+                    setFormData({ type: "gender", value: "", active: true });
+                  }}
+                >
                   <X className="h-4 w-4 mr-2" />
                   Cancel
                 </Button>
@@ -291,7 +330,7 @@ const AdminLookups = () => {
               <Card key={type}>
                 <CardHeader>
                   <CardTitle className="capitalize">
-                    {lookupTypes.find(t => t.value === type)?.label || type}
+                    {lookupTypes.find((t) => t.value === type)?.label || type}
                   </CardTitle>
                   <CardDescription>
                     {items.length} value{items.length !== 1 ? "s" : ""}
@@ -309,8 +348,10 @@ const AdminLookups = () => {
                             <Input
                               value={lookup.value}
                               onChange={(e) => {
-                                const updated = lookups.map(l => 
-                                  l.id === lookup.id ? { ...l, value: e.target.value } : l
+                                const updated = lookups.map((l) =>
+                                  l.id === lookup.id
+                                    ? { ...l, value: e.target.value }
+                                    : l
                                 );
                                 setLookups(updated);
                               }}
@@ -318,7 +359,9 @@ const AdminLookups = () => {
                             />
                             <Button
                               size="sm"
-                              onClick={() => handleUpdate(lookup.id, { value: lookup.value })}
+                              onClick={() =>
+                                handleUpdate(lookup.id, { value: lookup.value })
+                              }
                             >
                               <Save className="h-4 w-4" />
                             </Button>
@@ -327,7 +370,6 @@ const AdminLookups = () => {
                               variant="outline"
                               onClick={() => {
                                 setEditingId(null);
-                                loadLookups();
                               }}
                             >
                               <X className="h-4 w-4" />
@@ -336,11 +378,13 @@ const AdminLookups = () => {
                         ) : (
                           <>
                             <div className="flex items-center gap-4 flex-1">
-                              <span className="font-medium">{lookup.value}</span>
+                              <span className="font-medium">
+                                {lookup.value}
+                              </span>
                               <div className="flex items-center gap-2">
                                 <Switch
                                   checked={lookup.active}
-                                  onCheckedChange={(checked) => 
+                                  onCheckedChange={(checked) =>
                                     handleUpdate(lookup.id, { active: checked })
                                   }
                                 />
@@ -365,14 +409,22 @@ const AdminLookups = () => {
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
-                                    <AlertDialogTitle>Delete Lookup Value?</AlertDialogTitle>
+                                    <AlertDialogTitle>
+                                      Delete Lookup Value?
+                                    </AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      This will permanently delete "{lookup.value}". This action cannot be undone.
+                                      This will permanently delete "
+                                      {lookup.value}". This action cannot be
+                                      undone.
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => handleDelete(lookup.id)}>
+                                    <AlertDialogCancel>
+                                      Cancel
+                                    </AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => handleDelete(lookup.id)}
+                                    >
                                       Delete
                                     </AlertDialogAction>
                                   </AlertDialogFooter>

@@ -1,0 +1,36 @@
+export interface PersonType {
+  id?: string;
+  display_name?: string | null;
+  burner_name?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  country?: string | null;
+  city?: string | null;
+  address?: string | null;
+  nationality?: string | null;
+  gender?: string | null;
+  roles_in_community?: string[];
+  skills?: string[];
+  interests?: string[];
+  camps?: string[];
+  languages?: string[];
+  instagram?: string | null;
+  discord_name?: string | null;
+  facebook_url?: string | null;
+  website?: string | null;
+  picture_url?: string | null;
+  visibility_level?: "members" | "public" | "private";
+  consent_map_visibility?: boolean;
+  consent_email_contact?: boolean;
+  newsletter_belgian_burners?: boolean;
+  region_id?: string | null;
+  regions?: { name: string } | null;
+  lat?: number | null;
+  lng?: number | null;
+  owner_user_id?: string | null;
+  birthday?: string | null;
+  gender_pronouns?: string | null;
+  preferred_language?: string | null;
+}

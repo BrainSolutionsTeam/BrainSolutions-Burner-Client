@@ -1,4 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "../use-toast";
+import { PersonType } from "@/types/people";
+import apiFetch from "@/lib/apiFetch";
 
 export interface Person {
   id?: string;
@@ -7,113 +10,190 @@ export interface Person {
   [key: string]: any;
 }
 
-//  GET all people
-export const usePeople = () => {
-  return useQuery<Person[]>({
-    queryKey: ["people"],
-    queryFn: async () => {
-      const res = await fetch("/api/people");
-      return res.json();
-    },
-  });
+const PeopleService = {
+  usePeople() {
+    return useQuery<PersonType[]>({
+      queryKey: ["people"],
+      queryFn: async () => {
+        const res = await apiFetch("/api/people").then((res) => {
+          console.log("Fetched people:", res);
+          return res.json();
+        });
+        return res;
+      },
+    });
+  },
+
+  usePersonById(id: string) {
+    return useQuery<PersonType>({
+      queryKey: ["people", id],
+      queryFn: async () => {
+        const res = await apiFetch(`/api/people/${id}`);
+        return res.json();
+      },
+      enabled: !!id,
+    });
+  },
+
+  usePersonByEmail(email: string) {
+    return useQuery<PersonType>({
+      queryKey: ["people", "email", email],
+      queryFn: async () => {
+        const res = await apiFetch(
+          `/api/people/email/${encodeURIComponent(email)}`
+        );
+        return res.json();
+      },
+      enabled: !!email,
+    });
+  },
+
+  useCreatePerson() {
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: async (data: PersonType) => {
+        const res = await apiFetch("/api/people", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        return res.json();
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["people"] });
+        toast({
+          title: "Success",
+          description: "Person has been created successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error creating person",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+    });
+  },
+
+  useCreateMultiplePeople() {
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: async (people: PersonType[]) => {
+        const res = await apiFetch("/api/people/bulk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(people),
+        });
+        return res.json();
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["people"] });
+        toast({
+          title: "Success",
+          description: "People have been created successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error creating people",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+    });
+  },
+
+  useUpdatePerson() {
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: async ({
+        id,
+        data,
+      }: {
+        id: string;
+        data: Partial<PersonType>;
+      }) => {
+        const res = await apiFetch(`/api/people/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        return res.json();
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["people"] });
+        toast({
+          title: "Success",
+          description: "Person has been updated successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error updating person",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+    });
+  },
+
+  useDeletePerson() {
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: async (id: string) => {
+        const res = await apiFetch(`/api/people/${id}`, { method: "DELETE" });
+        return res.json();
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["people"] });
+        toast({
+          title: "Success",
+          description: "Person has been deleted successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error deleting person",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+    });
+  },
+
+  useDeleteMultiplePeople() {
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: async (ids: string[]) => {
+        const res = await apiFetch("/api/people", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids }),
+        });
+        return res.json();
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["people"] });
+        toast({
+          title: "Success",
+          description: "People have been deleted successfully.",
+        });
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Error deleting people",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+    });
+  },
 };
 
-//  GET person by ID
-export const usePersonById = (id: string) => {
-  return useQuery<Person>({
-    queryKey: ["people", id],
-    queryFn: async () => {
-      const res = await fetch(`/api/people/${id}`);
-      return res.json();
-    },
-    enabled: !!id,
-  });
-};
-
-//  GET person by email
-export const usePersonByEmail = (email: string) => {
-  return useQuery<Person>({
-    queryKey: ["people", "email", email],
-    queryFn: async () => {
-      const res = await fetch(`/api/people/email/${encodeURIComponent(email)}`);
-      return res.json();
-    },
-    enabled: !!email,
-  });
-};
-
-// CREATE one person
-export const useCreatePerson = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (data: Person) => {
-      const res = await fetch("/api/people", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      return res.json();
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["people"] }),
-  });
-};
-
-// CREATE multiple people
-export const useCreateMultiplePeople = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (people: Person[]) => {
-      const res = await fetch("/api/people/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(people),
-      });
-      return res.json();
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["people"] }),
-  });
-};
-
-// UPDATE person
-export const useUpdatePerson = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<Person> }) => {
-      const res = await fetch(`/api/people/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      return res.json();
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["people"] }),
-  });
-};
-
-// DELETE person
-export const useDeletePerson = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/people/${id}`, { method: "DELETE" });
-      return res.json();
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["people"] }),
-  });
-};
-
-// DELETE multiple people
-export const useDeleteMultiplePeople = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (ids: string[]) => {
-      const res = await fetch("/api/people", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids }),
-      });
-      return res.json();
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["people"] }),
-  });
-};
+export default PeopleService;

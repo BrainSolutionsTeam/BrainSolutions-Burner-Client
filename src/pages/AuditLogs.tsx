@@ -6,11 +6,25 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Search, Calendar } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import AuditLogsService from "@/hooks/services/useAuditLogs";
 
 interface AuditLog {
   id: string;
@@ -29,21 +43,33 @@ const AuditLogs = () => {
   const { role, loading: roleLoading } = useUserRole();
   const navigate = useNavigate();
   const { toast } = useToast();
-  
-  const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [loading, setLoading] = useState(true);
+
+  // const [logs, setLogs] = useState<AuditLog[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [actionFilter, setActionFilter] = useState<string>("all");
   const [moduleFilter, setModuleFilter] = useState<string>("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  // Fetch audit logs via hooks
+  const {
+    data: logs,
+    isLoading: loading,
+    error: auditLogsError,
+    refetch,
+  } = AuditLogsService.useAuditLogs();
 
   useEffect(() => {
     if (!user) {
       navigate("/auth");
       return;
     }
-
+    if (auditLogsError) {
+      toast({
+        title: "Error fetching audit logs",
+        description: auditLogsError.message,
+        variant: "destructive",
+      });
+    }
     if (!roleLoading && role !== "super_admin" && role !== "region_admin") {
       toast({
         title: "Access Denied",
@@ -53,52 +79,36 @@ const AuditLogs = () => {
       navigate("/");
       return;
     }
-
-    fetchLogs();
-  }, [user, role, roleLoading, navigate]);
-
-  const fetchLogs = async () => {
-    try {
-      setLoading(true);
-      let query = supabase
-        .from("audit_log")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      setLogs(data || []);
-    } catch (error) {
-      console.error("Error fetching audit logs:", error);
-      toast({
-        title: "Error",
-        description: "Failed to load audit logs.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [user, role, roleLoading, navigate, toast, auditLogsError]);
 
   const filteredLogs = logs.filter((log) => {
     const matchesSearch =
       log.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
       log.target_table?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       log.actor_role?.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     const matchesAction = actionFilter === "all" || log.action === actionFilter;
-    const matchesModule = moduleFilter === "all" || log.target_table === moduleFilter;
-    
+    const matchesModule =
+      moduleFilter === "all" || log.target_table === moduleFilter;
+
     const logDate = new Date(log.created_at);
     const matchesStartDate = !startDate || logDate >= new Date(startDate);
-    const matchesEndDate = !endDate || logDate <= new Date(endDate + "T23:59:59");
-    
-    return matchesSearch && matchesAction && matchesModule && matchesStartDate && matchesEndDate;
+    const matchesEndDate =
+      !endDate || logDate <= new Date(endDate + "T23:59:59");
+
+    return (
+      matchesSearch &&
+      matchesAction &&
+      matchesModule &&
+      matchesStartDate &&
+      matchesEndDate
+    );
   });
 
   const uniqueActions = Array.from(new Set(logs.map((l) => l.action)));
-  const uniqueModules = Array.from(new Set(logs.map((l) => l.target_table).filter(Boolean)));
+  const uniqueModules = Array.from(
+    new Set(logs.map((l) => l.target_table).filter(Boolean))
+  );
 
   if (roleLoading || loading) {
     return (
@@ -119,7 +129,7 @@ const AuditLogs = () => {
             </Button>
             <h1 className="text-3xl font-bold">Audit Logs</h1>
           </div>
-          <Button onClick={fetchLogs}>Refresh</Button>
+          <Button onClick={() => refetch()}>Refresh</Button>
         </div>
 
         <Card className="p-4 mb-6">
@@ -197,7 +207,10 @@ const AuditLogs = () => {
             <TableBody>
               {filteredLogs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={6}
+                    className="text-center text-muted-foreground"
+                  >
                     No audit logs found
                   </TableCell>
                 </TableRow>
@@ -215,7 +228,9 @@ const AuditLogs = () => {
                     <TableCell>{log.target_table || "-"}</TableCell>
                     <TableCell>{log.actor_role || "-"}</TableCell>
                     <TableCell className="font-mono text-xs">
-                      {log.target_id ? log.target_id.substring(0, 8) + "..." : "-"}
+                      {log.target_id
+                        ? log.target_id.substring(0, 8) + "..."
+                        : "-"}
                     </TableCell>
                     <TableCell>
                       {log.diff_json ? (

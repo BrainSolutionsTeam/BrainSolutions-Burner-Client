@@ -1,21 +1,26 @@
+import apiFetch from "@/lib/apiFetch";
 import { useQuery } from "@tanstack/react-query";
 
-export const useCountries = () => {
-  return useQuery({
-    queryKey: ["countries"],
-    queryFn: async () => {
-      const res = await fetch("/api/countries");
-      return res.json();
-    },
-  });
+const CountriesService = {
+  useCountries() {
+    return useQuery({
+      queryKey: ["countries"],
+      queryFn: async () => {
+        const res = await apiFetch("/api/countries");
+        return res.json();
+      },
+    });
+  },
+
+  useActiveCountries() {
+    return useQuery({
+      queryKey: ["countries", "active"],
+      queryFn: async () => {
+        const res = await apiFetch("/api/countries/active");
+        return res.json();
+      },
+    });
+  },
 };
 
-export const useActiveCountries = () => {
-  return useQuery({
-    queryKey: ["countries", "active"],
-    queryFn: async () => {
-      const res = await fetch("/api/countries/active");
-      return res.json();
-    },
-  });
-};
+export default CountriesService;

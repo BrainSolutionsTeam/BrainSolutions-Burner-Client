@@ -8,6 +8,10 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useNavigate } from "react-router-dom";
+import PeopleService from "@/hooks/services/usePeople";
+import EventsService from "@/hooks/services/useEvents";
+import ParticipationsService from "@/hooks/services/useParticipations";
+import CountriesService from "@/hooks/services/useCountries";
 
 interface Person {
   id: string;
@@ -31,62 +35,76 @@ const PeopleMap = () => {
     events: [] as string[],
   });
 
-  const { data: people = [] } = useQuery({
-    queryKey: ["people-map"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("people")
-        .select("id, display_name, first_name, last_name, city, country, lat, lng")
-        .not("lat", "is", null)
-        .not("lng", "is", null);
+  // hooks to fetch people, countries, events, and participations
+  const { data: people = [] } = PeopleService.usePeople();
+  const { data: countries = [] } = CountriesService.useActiveCountries();
+  const { data: events = [] } = EventsService.useEvents();
+  const { data: participations = [] } =
+    ParticipationsService.useParticipations();
 
-      if (error) throw error;
-      return data as Person[];
-    },
-  });
+  // const { data: people = [] } = useQuery({
+  //   queryKey: ["people-map"],
+  //   queryFn: async () => {
+  //     const { data, error } = await supabase
+  //       .from("people")
+  //       .select("id, display_name, first_name, last_name, city, country, lat, lng")
+  //       .not("lat", "is", null)
+  //       .not("lng", "is", null);
 
-  const { data: countries = [] } = useQuery({
-    queryKey: ["countries"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("countries")
-        .select("name")
-        .eq("active", true)
-        .order("name");
-      if (error) throw error;
-      return data.map(c => c.name);
-    },
-  });
+  //     if (error) throw error;
+  //     return data as Person[];
+  //   },
+  // });
 
-  const { data: events = [] } = useQuery({
-    queryKey: ["events-list"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("events")
-        .select("id, name")
-        .order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
+  // const { data: countries = [] } = useQuery({
+  //   queryKey: ["countries"],
+  //   queryFn: async () => {
+  //     const { data, error } = await supabase
+  //       .from("countries")
+  //       .select("name")
+  //       .eq("active", true)
+  //       .order("name");
+  //     if (error) throw error;
+  //     return data.map(c => c.name);
+  //   },
+  // });
+
+  // const { data: events = [] } = useQuery({
+  //   queryKey: ["events-list"],
+  //   queryFn: async () => {
+  //     const { data, error } = await supabase
+  //       .from("events")
+  //       .select("id, name")
+  //       .order("name");
+  //     if (error) throw error;
+  //     return data;
+  //   },
+  // });
 
   // Get participations for filtering
-  const { data: participations = [] } = useQuery({
-    queryKey: ["participations-for-filter"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("participations")
-        .select("person_id, event_id");
-      if (error) throw error;
-      return data;
-    },
-  });
+  // const { data: participations = [] } = useQuery({
+  //   queryKey: ["participations-for-filter"],
+  //   queryFn: async () => {
+  //     const { data, error } = await supabase
+  //       .from("participations")
+  //       .select("person_id, event_id");
+  //     if (error) throw error;
+  //     return data;
+  //   },
+  // });
 
-  const filteredPeople = people.filter(person => {
-    if (filters.countries.length > 0 && (!person.country || !filters.countries.includes(person.country))) return false;
+  const filteredPeople = people.filter((person) => {
+    if (
+      filters.countries.length > 0 &&
+      (!person.country || !filters.countries.includes(person.country))
+    )
+      return false;
     if (filters.events.length > 0) {
-      const personEvents = participations.filter(p => p.person_id === person.id).map(p => p.event_id);
-      if (!filters.events.some(eventId => personEvents.includes(eventId))) return false;
+      const personEvents = participations
+        .filter((p) => p.person_id === person.id)
+        .map((p) => p.event_id);
+      if (!filters.events.some((eventId) => personEvents.includes(eventId)))
+        return false;
     }
     return true;
   });
@@ -98,7 +116,8 @@ const PeopleMap = () => {
     map.current = L.map(mapContainer.current).setView([50.8503, 4.3517], 6);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map.current);
 
     markersLayer.current = L.layerGroup().addTo(map.current);
@@ -116,13 +135,13 @@ const PeopleMap = () => {
 
     markersLayer.current.clearLayers();
 
-    const peopleWithCoords = filteredPeople.filter(p => p.lat && p.lng);
-    
+    const peopleWithCoords = filteredPeople.filter((p) => p.lat && p.lng);
+
     if (peopleWithCoords.length === 0) return;
 
     const bounds = L.latLngBounds([]);
 
-    peopleWithCoords.forEach(person => {
+    peopleWithCoords.forEach((person) => {
       if (person.lat && person.lng) {
         const marker = L.marker([person.lat, person.lng], {
           icon: L.divIcon({
@@ -133,13 +152,18 @@ const PeopleMap = () => {
           }),
         });
 
-        const name = person.display_name || `${person.first_name || ''} ${person.last_name || ''}`.trim() || 'Unknown';
-        const location = [person.city, person.country].filter(Boolean).join(", ");
+        const name =
+          person.display_name ||
+          `${person.first_name || ""} ${person.last_name || ""}`.trim() ||
+          "Unknown";
+        const location = [person.city, person.country]
+          .filter(Boolean)
+          .join(", ");
 
         marker.bindPopup(`
           <div style="min-width: 150px;">
             <strong style="font-size: 14px;">${name}</strong><br/>
-            ${location ? `<small>${location}</small><br/>` : ''}
+            ${location ? `<small>${location}</small><br/>` : ""}
             <button 
               onclick="window.location.href='/people/${person.id}'" 
               style="margin-top: 8px; padding: 4px 12px; background: hsl(var(--primary)); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;"
@@ -166,7 +190,8 @@ const PeopleMap = () => {
           <div>
             <h1 className="text-3xl font-bold">People Map</h1>
             <p className="text-muted-foreground mt-1">
-              {filteredPeople.length} {filteredPeople.length === 1 ? 'person' : 'people'} on map
+              {filteredPeople.length}{" "}
+              {filteredPeople.length === 1 ? "person" : "people"} on map
             </p>
           </div>
 
@@ -182,7 +207,9 @@ const PeopleMap = () => {
               <MultiSelect
                 options={countries}
                 selected={filters.countries}
-                onChange={(selected) => setFilters({ ...filters, countries: selected })}
+                onChange={(selected) =>
+                  setFilters({ ...filters, countries: selected })
+                }
                 placeholder="All countries"
               />
             </div>
@@ -190,15 +217,19 @@ const PeopleMap = () => {
             <div className="flex-1 min-w-[200px] space-y-2">
               <Label>Attended Events</Label>
               <MultiSelect
-                options={events.map(e => e.id)}
+                options={events.map((e) => e.id)}
                 selected={filters.events}
-                onChange={(selected) => setFilters({ ...filters, events: selected })}
+                onChange={(selected) =>
+                  setFilters({ ...filters, events: selected })
+                }
                 placeholder="All events"
-                formatLabel={(id) => events.find(e => e.id === id)?.name || id}
+                formatLabel={(id) =>
+                  events.find((e) => e.id === id)?.name || id
+                }
               />
             </div>
 
-            <Button 
+            <Button
               variant="outline"
               onClick={() => setFilters({ countries: [], events: [] })}
             >
